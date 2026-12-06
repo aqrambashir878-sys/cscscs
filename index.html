@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07111e" />
+    <title>B-SITE — Frost Season</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      function showStartupError(message) {
+        var root = document.getElementById('root');
+        if (!root || root.children.length) return;
+        root.innerHTML = '<div style="font:16px sans-serif;padding:32px;color:#e5f7ff"><h1 style="color:#7dd3fc">B-SITE — ошибка запуска</h1><p>Нажми F12 → Console и отправь текст красной ошибки.</p><pre id="startup-message" style="white-space:pre-wrap;background:#172537;padding:16px;border-radius:12px;color:#fca5a5"></pre></div>';
+        document.getElementById('startup-message').textContent = message;
+      }
+      window.addEventListener('error', function(event) { showStartupError(event.message || 'Ошибка скрипта'); });
+      window.addEventListener('unhandledrejection', function(event) { showStartupError(String(event.reason)); });
+    </script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
