@@ -16,3 +16,92 @@ button:disabled{opacity:.52;cursor:not-allowed}
 @keyframes snowfall{from{transform:translate3d(0,-16px,0) rotate(0)}to{transform:translate3d(45px,110vh,0) rotate(180deg)}}
 .snowflake{position:absolute;top:-18px;animation:snowfall var(--duration) linear infinite;animation-delay:var(--delay);opacity:.28;will-change:transform}
 @media(prefers-reduced-motion:reduce){.snowflake{animation:none}}
+
+/* Сцена и карточки зимней витрины. */
+body {
+  background: radial-gradient(ellipse at 70% 0%, #142e49 0%, #080f1d 56%) fixed;
+}
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #a5f3fc;
+  outline-offset: 3px;
+}
+.frost-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(2rem, 6vw, 5rem);
+  background: radial-gradient(ellipse at 85% 50%, #276089 0%, #17304c 42%, #101b31 78%);
+}
+.frost-hero-art {
+  position: absolute;
+  width: clamp(14rem, 40vw, 33rem);
+  height: auto;
+  right: -3%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-12deg);
+  color: #a5f3fc;
+  opacity: .31;
+  filter: drop-shadow(0 0 25px #67e8f9);
+}
+.event-panel {
+  background: radial-gradient(ellipse at right, #59442e69, transparent 70%), #0f1b30;
+}
+.case-card {
+  padding: 1.15rem;
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--case-color) 27%, transparent);
+  background: radial-gradient(ellipse at 53% 38%, color-mix(in srgb, var(--case-color) 16%, transparent), transparent 72%), #101b2c;
+  box-shadow: 0 16px 42px #03081680;
+}
+.skin-tile {
+  min-width: 0;
+  padding: .8rem;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--rarity) 20%, transparent), transparent 70%), #111d2e;
+  border: 1px solid color-mix(in srgb, var(--rarity) 55%, transparent);
+  border-bottom: 3px solid var(--rarity);
+  border-radius: .85rem;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--rarity) 15%, transparent);
+  text-align: center;
+}
+.skin-tile--compact {
+  width: 130px;
+  flex: 0 0 130px;
+  padding: .5rem;
+}
+.skin-image {
+  display: block;
+  width: 100%;
+  height: 5rem;
+  margin-bottom: .35rem;
+  object-fit: contain;
+}
+.skin-tile--compact .skin-image { height: 3.2rem; }
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid #c8ecff25;
+  border-radius: .65rem;
+  background: #101c2c;
+}
+.filter-active { border-color: #67e8f9; color: #a5f3fc; }
+.quiz-answer:disabled { opacity: 1; cursor: default; }
+.quiz-correct { border-color: #6ee7b7; color: #a7f3d0; }
+.quiz-wrong { border-color: #fda4af; color: #fecdd3; }
+.drops-bar { padding: .55rem 0; background: #0a1422; border-bottom: 1px solid #c8ecff18; }
+.drops-track { display: flex; width: max-content; animation: drops-scroll 55s linear infinite; }
+.drops-bar:hover .drops-track, .drops-bar:focus-within .drops-track { animation-play-state: paused !important; }
+.drop-item {
+  display: flex;
+  white-space: nowrap;
+  gap: .55rem;
+  margin-right: .55rem;
+  padding: .45rem .65rem;
+  border: 1px solid;
+  border-radius: .55rem;
+  font-size: .73rem;
+  background: #101c2c;
+}
+@keyframes drops-scroll { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .drops-track { animation: none; } }
