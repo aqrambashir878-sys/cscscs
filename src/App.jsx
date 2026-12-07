@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Diamond, Gem, Trophy, Swords, UserRound, Gift, Snowflake, X, Plus, ChevronRight, House, Shield, CheckCircle2, Clock3 } from 'lucide-react';
