@@ -19,9 +19,9 @@ export default function SkinTile({ skin, compact = false }) {
     <div
       className={`skin-tile group relative isolate
         ${compact ? 'skin-tile--compact' : 'transition-transform duration-200 motion-safe:hover:z-10 motion-safe:hover:scale-105'}`}
-      style={{ '--rarity': rarity.color }}
+      style={{ '--rarity': rarity.color, backgroundColor: '#151c2c' }}
     >
-      <div className={`grid place-items-center ${compact ? 'h-12' : 'h-24 sm:h-28'}`}>
+      <div className={`grid grid-cols-1 grid-rows-1 place-items-center ${compact ? 'h-12' : 'h-24 sm:h-28'}`}>
         <img
           key={skin.image}
           src={skin.image}
@@ -29,7 +29,7 @@ export default function SkinTile({ skin, compact = false }) {
           loading={compact ? 'eager' : 'lazy'}
           decoding="async"
           onError={showPlaceholder}
-          className="block h-full min-h-0 w-full object-contain object-center transition-[filter] duration-200 group-hover:drop-shadow-[0_0_14px_var(--rarity)]"
+          className="block h-full min-h-0 w-full min-w-0 object-contain object-center transition-[filter] duration-200 group-hover:drop-shadow-[0_0_14px_var(--rarity)]"
         />
       </div>
       <p className="mt-1 truncate text-xs text-slate-400" title={skin.gun}>{skin.gun}</p>
