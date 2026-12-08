@@ -27,7 +27,7 @@ export default function CaseDetail({ chosen, opened, gifts, collection, onBack, 
       <CaseIllustration caseData={chosen} large />
       <h1 className="text-3xl font-black">{chosen.name}</h1>
       <p className="caption mt-2">{fmt(chosen.price)} BC · условная цена · осталось {remaining} из {chosen.maxSupply}</p>
-      {gifts > 0 && <p className="mt-2 text-sm text-cyan-200">Подарочные кейсы Snowstorm в профиле: {gifts}</p>}
+      {gifts > 0 && <p className="mt-2 text-sm text-cyan-200">Подарочные кейсы «{chosen.name}» в профиле: {gifts}</p>}
     </section>
     <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
       onComplete={() => setFinished(true)} />

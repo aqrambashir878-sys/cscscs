@@ -154,7 +154,7 @@ export default function App() {
       setLevel={change => update(current => ({ ...current, level: change(current.level) }))} />,
     quizzes: <QuizzesPage key="quizzes" quiz={profile.quiz} onAnswer={saveAnswer}
       onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz} />,
-    profile: <ProfilePage key="profile" profile={profile} openGift={() => openCase(SNOW)}
+    profile: <ProfilePage key="profile" profile={profile} giftName={SNOW.name} openGift={() => openCase(SNOW)}
       setName={name => update(current => ({ ...current, name }))}
       redeem={() => update(current => current.promoUsed ? current
         : { ...current, promoUsed: true, bc: current.bc + 500 })} />,
@@ -174,8 +174,8 @@ export default function App() {
           <div className="text-center pt-6">
             <Gift size={42} className="text-cyan-200 mx-auto" />
             <h2 className="text-2xl font-black mt-4">Добро пожаловать!</h2>
-            <p className="caption mt-3">Забери бесплатный кейс Snowstorm в подарок.</p>
-            <button className="cta mt-5" onClick={() => welcome(true)}>Забрать Snowstorm</button>
+            <p className="caption mt-3">Забери бесплатный кейс «{SNOW.name}» в подарок.</p>
+            <button className="cta mt-5" onClick={() => welcome(true)}>Забрать кейс</button>
           </div>
         </Modal>}
       </AnimatePresence>

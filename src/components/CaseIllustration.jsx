@@ -1,19 +1,36 @@
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
 export default function CaseIllustration({ caseData, large = false }) {
-  return <div className={`relative mx-auto grid place-items-center ${large ? 'h-48' : 'h-36'}`}>
-    <div className="absolute inset-x-7 bottom-2 h-8 rounded-full blur-2xl opacity-60" style={{background:caseData.color}}/>
-    <motion.div whileHover={{rotate:-3,y:-5}} className="relative" style={{filter:`drop-shadow(0 10px 24px ${caseData.color}65)`}}>
-      <svg viewBox="0 0 200 155" className={large ? 'w-60 max-w-full' : 'w-40 max-w-full'} aria-hidden>
-        <path d="M22 51L66 21H179V109L137 139H22Z" fill="#23364b" stroke={caseData.color} strokeWidth="3"/>
-        <path d="M22 51H137L179 21H66Z" fill={caseData.color} fillOpacity=".42" stroke={caseData.color} strokeWidth="2"/>
-        <path d="M137 51V139L179 109V21" fill={caseData.color} fillOpacity=".24" stroke={caseData.color} strokeWidth="2"/>
-        <path d="M22 75H137L179 44M53 51V139M106 51V139" stroke={caseData.color} strokeWidth="5" opacity=".8"/>
-        <path d="M22 51L66 21H179L137 51C120 56 111 51 98 51S65 59 51 51S29 56 22 51" fill="#e9f9ff" opacity=".85"/>
-        <rect x="67" y="78" width="37" height="32" rx="4" fill="#0a1525" stroke={caseData.color} strokeWidth="2"/>
-        <text x="85" y="100" fill={caseData.color} textAnchor="middle" fontSize="23" fontWeight="900">B</text>
-      </svg>
-      <span className="absolute inset-0 flex justify-center items-center text-4xl -translate-y-6 drop-shadow-lg">{caseData.emoji}</span>
+  const [failedImage, setFailedImage] = useState(null);
+  const reducedMotion = useReducedMotion();
+  const missing = failedImage === caseData.caseImage;
+
+  return (
+    <motion.div
+      className={`relative isolate mx-auto grid place-items-center ${large ? 'h-56 max-w-sm' : 'h-44'}`}
+      style={{ '--case-glow': caseData.color }}
+      whileHover={reducedMotion ? undefined : { y: -10 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+      aria-hidden="true"
+    >
+      <div className="pointer-events-none absolute inset-x-7 bottom-4 h-10 rounded-full bg-[var(--case-glow)] opacity-30 blur-2xl" />
+      {missing ? (
+        <div className="relative grid h-3/4 w-4/5 max-w-64 place-items-center rounded-2xl border border-white/10 bg-slate-950/40"
+          style={{ backgroundImage: 'radial-gradient(ellipse at bottom, color-mix(in srgb, var(--case-glow) 23%, transparent), transparent 70%)' }}>
+          <span className="text-xs text-slate-300">Арт кейса в подготовке</span>
+        </div>
+      ) : (
+        <img
+          key={caseData.caseImage}
+          src={caseData.caseImage}
+          alt=""
+          decoding="async"
+          onError={() => setFailedImage(caseData.caseImage)}
+          className="relative block h-full min-h-0 w-full max-w-[90%] object-contain object-center p-2"
+          style={{ filter: 'drop-shadow(0 10px 24px color-mix(in srgb, var(--case-glow) 65%, transparent))' }}
+        />
+      )}
     </motion.div>
-  </div>;
+  );
 }

@@ -5,7 +5,7 @@ import { SKINS } from '../data';
 import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
 
-export default function ProfilePage({ profile, setName, redeem, openGift }) {
+export default function ProfilePage({ profile, setName, redeem, giftName, openGift }) {
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
   const { name, bc, tokens, collection, gifts, promoUsed } = profile;
@@ -32,7 +32,7 @@ export default function ProfilePage({ profile, setName, redeem, openGift }) {
       <div className="flex flex-wrap gap-5 mt-5 text-sm font-bold">
         <span className="flex items-center gap-2"><Diamond size={17} className="text-sky-300" /> {fmt(bc)} BC</span>
         <span className="flex items-center gap-2"><Gem size={17} className="text-token" /> {fmt(tokens)} Tokens</span>
-        {gifts > 0 && <button className="ghost flex items-center gap-2" onClick={openGift}><Gift size={17} /> Snowstorm × {gifts}</button>}
+        {gifts > 0 && <button className="ghost flex items-center gap-2" onClick={openGift}><Gift size={17} /> {giftName} × {gifts}</button>}
       </div>
       <form className="mt-6 border-t border-white/10 pt-5" onSubmit={submit}>
         <label className="block mb-2 font-semibold" htmlFor="promo">Промокод</label>
