@@ -6,7 +6,7 @@ import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
 import { getRandomSkin } from '../utils/random';
 
-export default function CaseDetail({ chosen, opened, gifts, collection, onBack, onOpen, addSkin }) {
+export default function CaseDetail({ chosen, opened, onBack, onOpen }) {
   const [spin, setSpin] = useState(null);
   const [finished, setFinished] = useState(false);
   const running = Boolean(spin && !finished);
@@ -14,9 +14,9 @@ export default function CaseDetail({ chosen, opened, gifts, collection, onBack, 
   const totalWeight = chosen.skins.reduce((sum, skin) => sum + 1 / skin.chance, 0);
 
   function start() {
-    if (running || (!remaining && !gifts)) return;
+    if (running || !remaining) return;
     const skin = getRandomSkin(chosen.skins);
-    if (!onOpen(chosen.id, skin.id)) return;
+    onOpen();
     setFinished(false);
     setSpin(previous => ({ id: (previous?.id ?? 0) + 1, skin }));
   }
@@ -27,19 +27,17 @@ export default function CaseDetail({ chosen, opened, gifts, collection, onBack, 
       <CaseIllustration caseData={chosen} large />
       <h1 className="text-3xl font-black">{chosen.name}</h1>
       <p className="caption mt-2">{fmt(chosen.price)} BC · условная цена · осталось {remaining} из {chosen.maxSupply}</p>
-      {gifts > 0 && <p className="mt-2 text-sm text-cyan-200">Подарочные кейсы «{chosen.name}» в профиле: {gifts}</p>}
     </section>
     <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
       onComplete={() => setFinished(true)} />
     <div className="my-4 text-center">
-      <button className="cta" onClick={start} disabled={running || (remaining === 0 && !gifts)}>
-        {running ? 'Прокрутка…' : gifts > 0 ? 'Открыть подарочный кейс' : remaining === 0 ? 'Кейсы закончились' : 'Бесплатный предпросмотр'}
+      <button className="cta" onClick={start} disabled={running || remaining === 0}>
+        {running ? 'Прокрутка…' : remaining === 0 ? 'Кейсы закончились' : 'Бесплатный предпросмотр'}
       </button>
     </div>
     {finished && <motion.div {...rise} className="glass text-center p-5" aria-live="polite">
       <strong>{spin.skin.gun} | {spin.skin.name}</strong>
-      <div><button className="ghost mt-3" onClick={() => addSkin(spin.skin.id)}
-        disabled={collection.includes(spin.skin.id)}>{collection.includes(spin.skin.id) ? 'Уже в коллекции' : 'Добавить в коллекцию'}</button></div>
+      <p className="caption mt-2">Результат предпросмотра</p>
     </motion.div>}
     <h2 className="text-2xl font-black my-6">Содержимое кейса</h2>
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

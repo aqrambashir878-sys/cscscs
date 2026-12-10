@@ -1,0 +1,71 @@
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL?.trim() || 'http://54.92.205.74:3001').replace(/\/+$/, '');
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+async function request(path, { method = 'GET', body, token, signal } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/api/${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+      signal,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError('Не удалось связаться с сервером. Попробуйте ещё раз.');
+  }
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = data?.message || data?.error;
+    throw new ApiError(
+      response.status < 500 && typeof message === 'string'
+        ? message
+        : `Сервер вернул ошибку (${response.status}).`,
+      response.status,
+    );
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new ApiError('Сервер вернул ответ в неожиданном формате.');
+  }
+  return data;
+}
+
+async function authenticate(path, username, password) {
+  const session = await request(path, {
+    method: 'POST',
+    body: { username, password },
+    signal: AbortSignal.timeout(15000),
+  }).catch(error => {
+    if (error.name === 'TimeoutError') throw new ApiError('Сервер долго отвечает. Попробуйте ещё раз.');
+    throw error;
+  });
+  if (typeof session.token !== 'string' || !session.token.trim()) {
+    throw new ApiError('Сервер не вернул токен входа.');
+  }
+  return session;
+}
+
+export function register(username, password) {
+  return authenticate('register', username, password);
+}
+
+export function login(username, password) {
+  return authenticate('login', username, password);
+}
+
+export function getMe(token, signal = AbortSignal.timeout(15000)) {
+  return request('me', { token, signal });
+}

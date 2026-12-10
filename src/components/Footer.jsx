@@ -1,9 +1,9 @@
-import { Clock3, ShieldCheck, Star } from 'lucide-react';
+import { ShieldCheck, Star, UserRound } from 'lucide-react';
 
 const features = [
   [ShieldCheck, 'Прозрачные шансы', 'Вероятности видны в содержимом каждого кейса.'],
-  [Clock3, 'Мгновенные начисления', 'Демо-очки и жетоны появляются сразу.'],
-  [Star, 'Локальная коллекция', 'Прогресс и избранное хранятся в этом браузере.'],
+  [UserRound, 'Аккаунт B-SITE', 'Баланс и коллекция загружаются с сервера.'],
+  [Star, 'Тренировочные режимы', 'Предпросмотры кейсов, дуэли с ботами и опросы.'],
 ];
 
 export default function Footer() {

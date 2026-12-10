@@ -32,7 +32,7 @@ export default function QuizzesPage({ quiz, onAnswer, onNext, onNewDay }) {
         <Clock3 size={17} /> Новые вопросы через <strong className="tabular-nums text-white">{remainingTime(deadline, now)}</strong>
       </p>
       <progress className="mt-5 w-full accent-emerald-300" value={progress} max={quiz.ids.length} aria-label="Прогресс опроса" />
-      <p className="caption mt-2">{progress} из {quiz.ids.length} · {score} Tokens сегодня</p>
+      <p className="caption mt-2">{progress} из {quiz.ids.length} · верных ответов: {score}</p>
     </section>
     {complete ? <section className="glass p-8 text-center">
       <CheckCircle2 size={42} className="mx-auto text-token" />
@@ -47,7 +47,7 @@ export default function QuizzesPage({ quiz, onAnswer, onNext, onNewDay }) {
           onClick={() => onAnswer(quiz.date, questionId, index)}>{option}</button>)}
       </div>
       {selected !== null && <div className="flex items-center flex-wrap justify-between gap-3 mt-5">
-        <p role="status">{selected === question.correct ? 'Верно! +1 Token' : `Правильный ответ: ${question.options[question.correct]}`}</p>
+        <p role="status">{selected === question.correct ? 'Верно!' : `Правильный ответ: ${question.options[question.correct]}`}</p>
         <button className="cta" onClick={() => onNext(quiz.date, questionId)}>
           {progress + 1 === quiz.ids.length ? 'Завершить' : 'Следующий вопрос'}
         </button>

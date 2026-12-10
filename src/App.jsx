@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
-import { Gift } from 'lucide-react';
-import { CASES, QUESTIONS } from './data';
-import Header from './components/Header';
+import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
+import { Snowflake } from 'lucide-react';
+import { QUESTIONS } from './data';
+import AuthModal from './components/AuthModal';
 import Footer from './components/Footer';
+import Header from './components/Header';
 import LiveDrops from './components/LiveDrops';
-import Modal from './components/Modal';
 import SnowBackdrop from './components/SnowBackdrop';
 import CaseDetail from './pages/CaseDetail';
 import CasesPage from './pages/CasesPage';
@@ -14,44 +14,48 @@ import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
 import QuizzesPage from './pages/QuizzesPage';
 import UpgradesPage from './pages/UpgradesPage';
-import { dayKey } from './utils/format';
-import { loadProfile, newQuiz, PROFILE_KEY } from './utils/profile';
-import { readStorage, writeStorage } from './utils/storage';
+import { ApiError, getMe } from './utils/api';
+import { dayKey, rise } from './utils/format';
+import { getToken, removeToken, saveToken } from './utils/profile';
+import { pickQuestions } from './utils/random';
 
-const SNOW = CASES.find(item => item.id === 'snow');
+function toAmount(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+}
 
-export default function App() {
-  const [profile, setProfile] = useState(loadProfile);
-  const profileRef = useRef(profile);
+function readServerProfile(data) {
+  const account = data.user ?? data;
+  const name = account.username ?? account.name;
+  if (typeof name !== 'string' || !name.trim()) {
+    throw new ApiError('Сервер не вернул имя пользователя.');
+  }
+  return {
+    name,
+    bc: toAmount(account.bc ?? account.balance ?? account.balance_bc),
+    tokens: toAmount(account.tokens ?? account.token_balance),
+    collection: Array.isArray(account.collection) ? account.collection : null,
+  };
+}
+
+function newQuiz(date = dayKey()) {
+  const ids = pickQuestions(QUESTIONS.map((_, index) => index), 5);
+  return { date, ids, answers: [], selected: null };
+}
+
+function AccountSite({ profile, onLogout }) {
   const [page, setPage] = useState('home');
   const [selectedCase, setSelectedCase] = useState(null);
   const [room, setRoom] = useState(null);
-  const isFirstVisit = profile.welcome === null;
-  const reduced = useReducedMotion();
-
-  useEffect(() => {
-    if (readStorage(PROFILE_KEY, null) === null) writeStorage(PROFILE_KEY, profileRef.current);
-    const sync = event => {
-      if (event.key !== PROFILE_KEY || !event.newValue) return;
-      profileRef.current = readStorage(PROFILE_KEY, profileRef.current);
-      setProfile(profileRef.current);
-    };
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
-
-  const update = useCallback(change => {
-    // Баланс и связанный прогресс сохраняются одной записью.
-    const current = readStorage(PROFILE_KEY, profileRef.current);
-    const next = change(current);
-    profileRef.current = next;
-    writeStorage(PROFILE_KEY, next);
-    setProfile(next);
-    return next !== current;
-  }, []);
+  const [favorites, setFavorites] = useState([]);
+  const [opened, setOpened] = useState({});
+  const [level, setLevel] = useState(1);
+  const [quiz, setQuiz] = useState(newQuiz);
+  const reducedMotion = useReducedMotion();
 
   function scrollTop() {
-    window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
   }
 
   function navigate(nextPage) {
@@ -72,113 +76,157 @@ export default function App() {
     scrollTop();
   }
 
-  function addSkin(id) {
-    update(current => current.collection.includes(id) ? current
-      : { ...current, collection: [...current.collection, id] });
-  }
-
-  function openPreview(id, skinId) {
-    const item = CASES.find(candidate => candidate.id === id);
-    return update(current => {
-      const opened = current.opened[id] ?? 0;
-      const useGift = id === SNOW.id && current.gifts > 0;
-      if (!useGift && opened >= item.maxSupply) return current;
-      const collection = useGift && !current.collection.includes(skinId)
-        ? [...current.collection, skinId] : current.collection;
-      return {
-        ...current,
-        collection,
-        gifts: current.gifts - Number(useGift),
-        opened: { ...current.opened, [id]: Math.min(item.maxSupply, opened + 1) },
-      };
-    });
-  }
-
   function cardProps(item) {
     return {
       caseData: item,
-      opened: profile.opened[item.id],
+      opened: opened[item.id],
       onOpen: () => openCase(item),
-      isFavorite: profile.favorites.includes(item.id),
-      onFavorite: () => update(current => ({
-        ...current,
-        favorites: current.favorites.includes(item.id)
-          ? current.favorites.filter(id => id !== item.id) : [...current.favorites, item.id],
-      })),
+      isFavorite: favorites.includes(item.id),
+      onFavorite: () => setFavorites(current => current.includes(item.id)
+        ? current.filter(id => id !== item.id) : [...current, item.id]),
     };
   }
 
-  function welcome(claim) {
-    update(current => current.welcome !== null ? current : {
-      ...current, welcome: claim ? 'claimed' : 'dismissed', gifts: current.gifts + Number(claim),
-    });
-  }
-
   const resetQuiz = useCallback(date => {
-    update(current => current.quiz.date === date ? current : { ...current, quiz: newQuiz(date) });
-  }, [update]);
+    setQuiz(current => current.date === date ? current : newQuiz(date));
+  }, []);
 
   function saveAnswer(date, questionId, option, advance = false) {
-    update(current => {
-      const { quiz } = current;
-      if (date !== dayKey() || date !== quiz.date || quiz.ids[quiz.answers.length] !== questionId) return current;
+    setQuiz(current => {
+      if (date !== dayKey() || date !== current.date || current.ids[current.answers.length] !== questionId) return current;
       if (advance) {
-        if (quiz.selected === null) return current;
-        return { ...current, quiz: { ...quiz, selected: null,
-          answers: [...quiz.answers, quiz.selected === QUESTIONS[questionId].correct] } };
+        if (current.selected === null) return current;
+        return { ...current, selected: null,
+          answers: [...current.answers, current.selected === QUESTIONS[questionId].correct] };
       }
-      if (quiz.selected !== null) return current;
-      return { ...current, quiz: { ...quiz, selected: option },
-        tokens: current.tokens + Number(option === QUESTIONS[questionId].correct) };
+      return current.selected === null ? { ...current, selected: option } : current;
     });
   }
 
   const screens = {
-    home: <HomePage key="home" cardProps={cardProps} onNavigate={navigate} event={profile.event}
-      onJoin={() => update(current => current.event.joined || Date.now() >= current.event.deadline ? current
-        : { ...current, event: { ...current.event, joined: true, won: Math.random() < 1 / 5 } })}
-      onClaim={() => update(current => {
-        const { event, collection } = current;
-        if (!event.joined || !event.won || event.claimed || Date.now() < event.deadline) return current;
-        const id = 'bayonet-doppler';
-        return { ...current, event: { ...event, claimed: true },
-          collection: collection.includes(id) ? collection : [...collection, id] };
-      })} />,
+    home: <HomePage key="home" cardProps={cardProps} onNavigate={navigate} />,
     cases: selectedCase
-      ? <CaseDetail key={selectedCase.id} chosen={selectedCase}
-          opened={profile.opened[selectedCase.id] ?? 0} gifts={selectedCase.id === SNOW.id ? profile.gifts : 0}
-          collection={profile.collection} onBack={() => setSelectedCase(null)} onOpen={openPreview} addSkin={addSkin} />
+      ? <CaseDetail key={selectedCase.id} chosen={selectedCase} opened={opened[selectedCase.id] ?? 0}
+          onBack={() => setSelectedCase(null)}
+          onOpen={() => setOpened(current => ({ ...current, [selectedCase.id]: (current[selectedCase.id] ?? 0) + 1 }))} />
       : <CasesPage key="cases" cardProps={cardProps} />,
-    duels: <DuelsPage key="duels" room={room} name={profile.name || 'Игрок'} onMatch={openMatch} />,
-    upgrades: <UpgradesPage key="upgrades" level={profile.level}
-      setLevel={change => update(current => ({ ...current, level: change(current.level) }))} />,
-    quizzes: <QuizzesPage key="quizzes" quiz={profile.quiz} onAnswer={saveAnswer}
+    duels: <DuelsPage key="duels" room={room} name={profile.name} onMatch={openMatch} />,
+    upgrades: <UpgradesPage key="upgrades" level={level} setLevel={setLevel} />,
+    quizzes: <QuizzesPage key="quizzes" quiz={quiz} onAnswer={saveAnswer}
       onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz} />,
-    profile: <ProfilePage key="profile" profile={profile} giftName={SNOW.name} openGift={() => openCase(SNOW)}
-      setName={name => update(current => ({ ...current, name }))}
-      redeem={() => update(current => current.promoUsed ? current
-        : { ...current, promoUsed: true, bc: current.bc + 500 })} />,
+    profile: <ProfilePage key="profile" profile={profile} />,
   };
 
-  return <MotionConfig reducedMotion="user">
-    <div className="relative min-h-screen">
-      <SnowBackdrop />
-      <Header page={page} onNavigate={navigate} bc={profile.bc} tokens={profile.tokens} name={profile.name || 'Игрок'} />
-      <LiveDrops />
-      <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16">
-        <AnimatePresence mode="wait">{screens[page]}</AnimatePresence>
-      </main>
-      <Footer />
-      <AnimatePresence>
-        {isFirstVisit && <Modal onClose={() => welcome(false)}>
-          <div className="text-center pt-6">
-            <Gift size={42} className="text-cyan-200 mx-auto" />
-            <h2 className="text-2xl font-black mt-4">Добро пожаловать!</h2>
-            <p className="caption mt-3">Забери бесплатный кейс «{SNOW.name}» в подарок.</p>
-            <button className="cta mt-5" onClick={() => welcome(true)}>Забрать кейс</button>
-          </div>
-        </Modal>}
-      </AnimatePresence>
-    </div>
-  </MotionConfig>;
+  return <>
+    <Header page={page} profile={profile} onNavigate={navigate} onLogout={onLogout} />
+    <LiveDrops />
+    <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16">
+      <AnimatePresence mode="wait">{screens[page]}</AnimatePresence>
+    </main>
+    <Footer />
+  </>;
+}
+
+export default function App() {
+  const [token, setToken] = useState(() => {
+    try { return getToken(); } catch { return null; }
+  });
+  const [profile, setProfile] = useState(null);
+  const [error, setError] = useState('');
+  const [expired, setExpired] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort('timeout'), 15000);
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const data = await getMe(token, controller.signal);
+        if (active) setProfile(readServerProfile(data));
+      } catch (failure) {
+        if (!active) return;
+        if (failure.status === 401) {
+          removeToken();
+          setToken(null);
+          setExpired(true);
+          return;
+        }
+        setError(controller.signal.aborted
+          ? 'Сервер долго отвечает. Попробуйте ещё раз.'
+          : failure.message || 'Не удалось загрузить профиль.');
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    loadProfile();
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [token, attempt]);
+
+  function signedIn(nextToken) {
+    try {
+      saveToken(nextToken);
+    } catch {
+      throw new Error('Включите хранилище браузера, чтобы сохранить вход.');
+    }
+    setError('');
+    setExpired(false);
+    setAuthOpen(false);
+    setToken(nextToken);
+  }
+
+  function logout() {
+    removeToken();
+    window.location.reload();
+  }
+
+  const waiting = Boolean(token && !profile && !error);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="relative min-h-screen">
+        <SnowBackdrop />
+        {profile ? <AccountSite profile={profile} onLogout={logout} /> : <>
+          <Header onLogin={!token ? () => setAuthOpen(true) : undefined} />
+          <main className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">
+            <AnimatePresence mode="wait">
+              {waiting ? (
+                <motion.section key="loading" {...rise} className="glass w-full p-10 text-center" role="status">
+                  <Snowflake size={46} className="mx-auto text-cyan-200 motion-safe:animate-spin" aria-hidden="true" />
+                  <p className="mt-4 font-semibold">Загружаем профиль…</p>
+                </motion.section>
+              ) : token ? (
+                <motion.section key="error" {...rise} className="glass w-full p-8 text-center">
+                  <h1 className="text-xl font-black">Профиль недоступен</h1>
+                  <p role="alert" className="mt-3 text-rose-300">{error}</p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-3">
+                    <button className="cta" onClick={() => { setError(''); setAttempt(current => current + 1); }}>Повторить</button>
+                    <button className="ghost" onClick={logout}>Выйти</button>
+                  </div>
+                </motion.section>
+              ) : (
+                <motion.section key="welcome" {...rise} className="frost-hero glass w-full text-center">
+                  <Snowflake size={44} className="mx-auto mb-4 text-cyan-200" aria-hidden="true" />
+                  <h1 className="text-3xl font-black sm:text-5xl">Добро пожаловать на B-SITE</h1>
+                  {expired && <p role="status" className="mt-4 text-slate-200">Срок сеанса истёк. Войдите снова.</p>}
+                  <button className="cta mt-7" onClick={() => setAuthOpen(true)}>Войти / Зарегистрироваться</button>
+                </motion.section>
+              )}
+            </AnimatePresence>
+          </main>
+        </>}
+        <AnimatePresence>
+          {authOpen && <AuthModal onClose={() => setAuthOpen(false)} onAuthenticated={signedIn} />}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
 }
