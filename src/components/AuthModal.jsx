@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LoaderCircle, Snowflake } from 'lucide-react';
+import { Gamepad2, LoaderCircle, Snowflake } from 'lucide-react';
 import { login, register } from '../utils/api';
 import Modal from './Modal';
 
@@ -74,6 +74,15 @@ export default function AuthModal({ onAuthenticated, onClose }) {
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>{error}</motion.p>}
         </AnimatePresence>
       </form>
+      {mode.id === 'login' && (
+        <div className="mt-5 border-t border-cyan-100/10 pt-5">
+          <button type="button" className="ghost flex w-full flex-wrap items-center justify-center gap-2" disabled>
+            <Gamepad2 size={18} aria-hidden="true" />
+            <span>Войти через Steam</span>
+            <span className="rounded-full bg-sky-300/10 px-2 py-0.5 text-xs text-cyan-100">Скоро</span>
+          </button>
+        </div>
+      )}
     </Modal>
   );
 }

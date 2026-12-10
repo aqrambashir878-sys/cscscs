@@ -3,7 +3,7 @@ import { ShieldCheck, Star, UserRound } from 'lucide-react';
 const features = [
   [ShieldCheck, 'Прозрачные шансы', 'Вероятности видны в содержимом каждого кейса.'],
   [UserRound, 'Аккаунт B-SITE', 'Баланс и коллекция загружаются с сервера.'],
-  [Star, 'Тренировочные режимы', 'Предпросмотры кейсов, дуэли с ботами и опросы.'],
+  [Star, 'Тренировочные режимы', 'Дуэли с ботами и опросы.'],
 ];
 
 export default function Footer() {

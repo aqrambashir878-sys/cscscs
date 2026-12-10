@@ -17,7 +17,7 @@ export default function CasesPage({ cardProps }) {
   return <motion.div {...rise}>
     <section className="glass p-7 mb-6">
       <h1 className="text-3xl font-black">Каталог кейсов</h1>
-      <p className="caption mt-2">Бесплатные предпросмотры. Остатки учитываются в текущем сеансе.</p>
+      <p className="caption mt-2">Кейсы открываются за демо-BC.</p>
     </section>
     <div className="flex gap-2 overflow-x-auto pb-2 mb-4" aria-label="Категории кейсов">
       {filters.map(([id, label]) => <button key={id} type="button" onClick={() => setCategory(id)}

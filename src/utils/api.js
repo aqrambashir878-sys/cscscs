@@ -69,3 +69,19 @@ export function login(username, password) {
 export function getMe(token, signal = AbortSignal.timeout(15000)) {
   return request('me', { token, signal });
 }
+
+export async function openCase(caseId, token) {
+  try {
+    return await request('cases/open', {
+      method: 'POST',
+      body: { caseId },
+      token,
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    if (error.name === 'TimeoutError' || (error instanceof ApiError && error.status == null)) {
+      throw new ApiError('Результат открытия неизвестен. Обновите профиль перед повторной попыткой.');
+    }
+    throw error;
+  }
+}

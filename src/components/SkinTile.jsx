@@ -35,7 +35,7 @@ export default function SkinTile({ skin, compact = false }) {
       <p className="mt-1 truncate text-xs text-slate-400" title={skin.gun}>{skin.gun}</p>
       <p className="truncate text-sm font-bold" title={skin.name}>{skin.name}</p>
       {!compact && <p className="mt-1 text-[11px]" style={{ color: rarity.color }}>{rarity.label}</p>}
-      <p className="mt-1 text-xs font-semibold tabular-nums text-slate-100">{fmt(skin.value)} BC</p>
+      <p className="mt-1 text-xs font-semibold tabular-nums text-slate-100">{skin.value == null ? '—' : fmt(skin.value) + ' BC'}</p>
     </div>
   );
 }
