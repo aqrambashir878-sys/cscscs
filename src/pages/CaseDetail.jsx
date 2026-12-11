@@ -24,7 +24,7 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
         setError('Кейс открыт. Для обновления коллекции перезагрузите страницу.');
       }
     } catch (failure) {
-      setError(failure.message || 'Не удалось открыть кейс.');
+      setError(failure.message?.replace(/\bBC\b/g, '₽') || 'Не удалось открыть кейс.');
     }
   }
 
@@ -38,7 +38,7 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       onComplete={() => setFinished(true)} />
     <div className="my-4 text-center">
       <button className="cta" onClick={start} disabled={pending || running}>
-        {pending ? 'Открываем кейс…' : running ? 'Прокрутка…' : `Открыть кейс (${fmt(chosen.price)} BC)`}
+        {pending ? 'Открываем кейс…' : running ? 'Прокрутка…' : `Открыть кейс (${fmt(chosen.price)} ₽)`}
       </button>
       {error && <p className="mt-3 text-sm text-rose-300" role="alert">{error}</p>}
     </div>

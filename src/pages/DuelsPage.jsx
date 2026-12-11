@@ -23,14 +23,14 @@ function CreateRoom({ name, onClose, onMatch }) {
     <p className="caption mt-2">Бюджет ограничивает набор кейсов. Валюта не списывается.</p>
     <form className="mt-5 space-y-4" onSubmit={submit}>
       <div>
-        <label className="flex justify-between mb-2" htmlFor="budget">Бюджет <strong>{fmt(budget)} BC</strong></label>
+        <label className="flex justify-between mb-2" htmlFor="budget">Бюджет <strong>{fmt(budget)} ₽</strong></label>
         <input id="budget" type="range" min="100" max="5000" step="50"
           value={budget} onChange={event => setBudget(Number(event.target.value))} className="w-full accent-cyan-300" />
       </div>
       <div>
         <label className="block mb-2" htmlFor="room-case">Кейс для игры</label>
         <select id="room-case" className="ghost w-full" value={caseId} onChange={event => setCaseId(event.target.value)}>
-          {CASES.map(item => <option key={item.id} value={item.id}>{item.name} · {fmt(item.price)} BC</option>)}
+          {CASES.map(item => <option key={item.id} value={item.id}>{item.name} · {fmt(item.price)} ₽</option>)}
         </select>
       </div>
       <fieldset>
@@ -40,7 +40,7 @@ function CreateRoom({ name, onClose, onMatch }) {
             className={`ghost ${count === number ? 'filter-active' : ''}`} onClick={() => setCount(number)}>{number}</button>)}
         </div>
       </fieldset>
-      <p className={total > budget ? 'text-rose-300 text-sm' : 'caption'}>Стоимость набора · {fmt(total)} / {fmt(budget)} BC</p>
+      <p className={total > budget ? 'text-rose-300 text-sm' : 'caption'}>Стоимость набора · {fmt(total)} / {fmt(budget)} ₽</p>
       <button className="cta w-full" type="submit" disabled={total > budget}>В бой</button>
     </form>
   </Modal>;
@@ -60,7 +60,7 @@ function DuelsLobby({ onMatch, name }) {
         const item = CASES.find(candidate => candidate.id === room.caseId);
         return <article className="glass p-5" key={room.id}>
           <div className="flex items-center gap-3"><Bot className="text-cyan-200" /><h3 className="font-black">{room.host}</h3></div>
-          <p className="caption my-4">{item.name} · {room.count} шт. · бюджет {fmt(room.budget)} BC</p>
+          <p className="caption my-4">{item.name} · {room.count} шт. · бюджет {fmt(room.budget)} ₽</p>
           <button className="ghost w-full" onClick={() => onMatch({ ...room, host: name, opponent: room.host })}>В тренировку</button>
         </article>;
       })}
@@ -105,9 +105,9 @@ function MatchScreen({ room, onBack, name }) {
     <section className="glass p-5 md:p-7">
       <h1 className="text-center text-2xl font-black">{item.name} · раунд {round} / {room.count}</h1>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 my-7 text-center">
-        <div className="min-w-0"><h2 className="font-bold truncate">{name}</h2><p className="text-cyan-200">{fmt(totalA)} BC</p></div>
+        <div className="min-w-0"><h2 className="font-bold truncate">{name}</h2><p className="text-cyan-200">{fmt(totalA)} ₽</p></div>
         <span className="font-black text-3xl text-slate-400">VS</span>
-        <div className="min-w-0"><h2 className="font-bold truncate">{room.opponent}</h2><p className="text-cyan-200">{fmt(totalB)} BC</p></div>
+        <div className="min-w-0"><h2 className="font-bold truncate">{room.opponent}</h2><p className="text-cyan-200">{fmt(totalB)} ₽</p></div>
       </div>
       <div className="space-y-5">
         <RouletteLane pool={item.skins} skin={drops?.a} active={Boolean(drops)}
@@ -122,7 +122,7 @@ function MatchScreen({ room, onBack, name }) {
         {finished ? <motion.div {...rise} className="event-panel rounded-xl p-6">
           <Trophy className="mx-auto text-amber-300" size={40} />
           <h2 className="text-2xl font-black mt-3">{winner === 'Ничья' ? winner : `Победитель · ${winner}`}</h2>
-          <p className="caption mt-2">{fmt(totalA)} BC / {fmt(totalB)} BC</p>
+          <p className="caption mt-2">{fmt(totalA)} ₽ / {fmt(totalB)} ₽</p>
           <button className="ghost mt-4" onClick={onBack}>Вернуться в лобби</button>
         </motion.div> : <button className="cta" disabled={running} onClick={advance}>
           {running ? 'Прокрутка…' : completed ? 'Следующий раунд' : `Начать раунд ${round}`}

@@ -12,7 +12,7 @@ export default function ProfilePage({ profile }) {
         <h1 className="flex items-center gap-3 text-3xl font-black"><UserRound /> Мой профиль</h1>
         <p className="mt-6 text-lg font-semibold">{name}</p>
         <div className="mt-4 flex flex-wrap gap-5 text-sm font-bold">
-          <span className="flex items-center gap-2"><Diamond size={17} className="text-sky-300" /> {bc == null ? '—' : fmt(bc)} BC</span>
+          <span className="flex items-center gap-2" title="Игровой баланс"><Diamond size={17} className="text-sky-300" /> {bc == null ? '—' : fmt(bc)} ₽</span>
           <span className="flex items-center gap-2"><Gem size={17} className="text-token" /> {tokens == null ? '—' : fmt(tokens)} Tokens</span>
         </div>
       </section>
