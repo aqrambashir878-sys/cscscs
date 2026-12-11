@@ -85,3 +85,20 @@ export async function openCase(caseId, token) {
     throw error;
   }
 }
+
+export async function createDuel(caseId, count, token) {
+  if (!token) throw new ApiError('Войдите в аккаунт, чтобы создать комнату.', 401);
+  try {
+    return await request('duels/create', {
+      method: 'POST',
+      body: { caseId, count },
+      token,
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    if (error.name === 'TimeoutError' || (error instanceof ApiError && error.status == null)) {
+      throw new ApiError('Не удалось подтвердить создание комнаты. Проверьте баланс перед повторной попыткой.');
+    }
+    throw error;
+  }
+}

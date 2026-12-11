@@ -7,51 +7,79 @@ import RouletteLane from '../components/RouletteLane';
 import { fmt, rise } from '../utils/format';
 import { getRandomSkin } from '../utils/random';
 
-function CreateRoom({ name, onClose, onMatch }) {
-  const [budget, setBudget] = useState(1000);
-  const [caseId, setCaseId] = useState('snow');
+function CreateRoom({ balance, pending, onClose, onCreateDuel }) {
+  const [caseId, setCaseId] = useState(CASES[0].id);
   const [count, setCount] = useState(3);
+  const [error, setError] = useState('');
   const total = CASES.find(item => item.id === caseId).price * count;
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    if (total <= budget) onMatch({ id: Date.now(), host: name, opponent: 'Frost Bot', budget, caseId, count });
+    if (pending) return;
+    setError('');
+    try {
+      await onCreateDuel(caseId, count);
+    } catch (failure) {
+      setError(failure.message || 'Не удалось создать комнату.');
+    }
   }
 
-  return <Modal title="Создать комнату" onClose={onClose}>
+  return <Modal title="Создать комнату" onClose={() => { if (!pending) onClose(); }}>
     <h2 className="text-2xl font-black">Создать комнату</h2>
-    <p className="caption mt-2">Бюджет ограничивает набор кейсов. Валюта не списывается.</p>
-    <form className="mt-5 space-y-4" onSubmit={submit}>
-      <div>
-        <label className="flex justify-between mb-2" htmlFor="budget">Бюджет <strong>{fmt(budget)} ₽</strong></label>
-        <input id="budget" type="range" min="100" max="5000" step="50"
-          value={budget} onChange={event => setBudget(Number(event.target.value))} className="w-full accent-cyan-300" />
-      </div>
+    <p className="caption mt-2">Стоимость кейсов спишется с игрового баланса при создании комнаты.</p>
+    <form className="mt-5 space-y-4" onSubmit={submit} aria-busy={pending}>
       <div>
         <label className="block mb-2" htmlFor="room-case">Кейс для игры</label>
-        <select id="room-case" className="ghost w-full" value={caseId} onChange={event => setCaseId(event.target.value)}>
+        <select id="room-case" className="ghost w-full" value={caseId} disabled={pending}
+          onChange={event => { setCaseId(event.target.value); setError(''); }}>
           {CASES.map(item => <option key={item.id} value={item.id}>{item.name} · {fmt(item.price)} ₽</option>)}
         </select>
       </div>
-      <fieldset>
+      <fieldset disabled={pending}>
         <legend className="mb-2">Количество кейсов</legend>
         <div className="grid grid-cols-3 gap-3">
           {[1, 3, 5].map(number => <button key={number} type="button" aria-pressed={count === number}
-            className={`ghost ${count === number ? 'filter-active' : ''}`} onClick={() => setCount(number)}>{number}</button>)}
+            className={`ghost ${count === number ? 'filter-active' : ''}`}
+            onClick={() => { setCount(number); setError(''); }}>{number}</button>)}
         </div>
       </fieldset>
-      <p className={total > budget ? 'text-rose-300 text-sm' : 'caption'}>Стоимость набора · {fmt(total)} / {fmt(budget)} ₽</p>
-      <button className="cta w-full" type="submit" disabled={total > budget}>В бой</button>
+      <p className="caption">Стоимость набора · {fmt(total)} ₽</p>
+      {balance != null && <p className="caption">Игровой баланс · {fmt(balance)} ₽</p>}
+      <button className="cta w-full" type="submit" disabled={pending}>
+        {pending ? 'Создаём комнату…' : 'Создать комнату'}
+      </button>
+      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
     </form>
   </Modal>;
 }
 
-function DuelsLobby({ onMatch, name }) {
+function serverRoom(result, caseId, count) {
+  const match = result.match ?? result.duel ?? result.room ?? result;
+  const opponent = match.opponent?.username ?? match.opponent?.name ?? match.opponent;
+  return {
+    ...match,
+    server: true,
+    id: match.id ?? result.matchId ?? result.duelId ?? result.roomId,
+    caseId: match.caseId ?? match.case?.id ?? caseId,
+    count: match.count ?? count,
+    opponent: typeof opponent === 'string' ? opponent : '',
+    balanceUnavailable: result.balanceUnavailable,
+  };
+}
+
+function DuelsLobby({ onMatch, onCreateDuel, name, balance, pending }) {
   const [open, setOpen] = useState(false);
+
+  async function createRoom(caseId, count) {
+    const result = await onCreateDuel(caseId, count);
+    if (!result) return;
+    setOpen(false);
+    onMatch(serverRoom(result, caseId, count));
+  }
   return <motion.div {...rise}>
     <section className="glass p-7 mb-6 bg-gradient-to-r from-sky-950/90 to-slate-900/70">
       <h1 className="text-3xl font-black flex items-center gap-3"><Swords /> Дуэли 1 на 1</h1>
-      <p className="caption mt-3">Тренировочные матчи против симулированных соперников.</p>
+      <p className="caption mt-3">Создайте комнату или начните тренировочный матч с ботом.</p>
       <button className="cta mt-5 flex gap-2 items-center" onClick={() => setOpen(true)}><Plus size={19} /> Создать комнату</button>
     </section>
     <h2 className="text-2xl font-black mb-5">Тренировочные комнаты</h2>
@@ -65,7 +93,7 @@ function DuelsLobby({ onMatch, name }) {
         </article>;
       })}
     </div>
-    <AnimatePresence>{open && <CreateRoom name={name} onClose={() => setOpen(false)} onMatch={onMatch} />}</AnimatePresence>
+    <AnimatePresence>{open && <CreateRoom balance={balance} pending={pending} onClose={() => setOpen(false)} onCreateDuel={createRoom} />}</AnimatePresence>
   </motion.div>;
 }
 
@@ -75,6 +103,7 @@ function MatchScreen({ room, onBack, name }) {
   const [history, setHistory] = useState([]);
   const lanesDone = useRef(new Set());
   const item = CASES.find(candidate => candidate.id === room.caseId);
+  const opponent = room.opponent || 'Соперник не назначен';
   const completed = Boolean(drops && history.length === round);
   const running = Boolean(drops && !completed);
   const finished = history.length === room.count;
@@ -103,23 +132,28 @@ function MatchScreen({ room, onBack, name }) {
   return <motion.div {...rise}>
     <button className="ghost mb-5" onClick={onBack} disabled={running}>← К лобби</button>
     <section className="glass p-5 md:p-7">
-      <h1 className="text-center text-2xl font-black">{item.name} · раунд {round} / {room.count}</h1>
+      <h1 className="text-center text-2xl font-black">{item?.name ?? room.case?.name ?? room.caseId} · раунд {round} / {room.count}</h1>
+      {room.server && room.id != null && <p className="caption mt-2 text-center">Комната № {room.id}</p>}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 my-7 text-center">
         <div className="min-w-0"><h2 className="font-bold truncate">{name}</h2><p className="text-cyan-200">{fmt(totalA)} ₽</p></div>
         <span className="font-black text-3xl text-slate-400">VS</span>
-        <div className="min-w-0"><h2 className="font-bold truncate">{room.opponent}</h2><p className="text-cyan-200">{fmt(totalB)} ₽</p></div>
+        <div className="min-w-0"><h2 className="font-bold truncate">{opponent}</h2><p className="text-cyan-200">{fmt(totalB)} ₽</p></div>
       </div>
-      <div className="space-y-5">
+      {item?.skins.length > 0 && <div className="space-y-5">
         <RouletteLane pool={item.skins} skin={drops?.a} active={Boolean(drops)}
           resetKey={round} label={name} onComplete={() => finishLane('a')} />
         <RouletteLane pool={item.skins} skin={drops?.b} active={Boolean(drops)}
-          resetKey={round} label={room.opponent} onComplete={() => finishLane('b')} />
-      </div>
+          resetKey={round} label={opponent} onComplete={() => finishLane('b')} />
+      </div>}
       {completed && <p className="caption text-center mt-4" role="status">
         Итог раунда: {drops.a.name} (+{drops.a.value}) / {drops.b.name} (+{drops.b.value})
       </p>}
       <div className="text-center mt-6">
-        {finished ? <motion.div {...rise} className="event-panel rounded-xl p-6">
+        {room.server ? <div role="status" className="space-y-2">
+          <p>Комната создана</p>
+          <p className="caption">Серверные раунды пока недоступны.</p>
+          {room.balanceUnavailable && <p className="caption">Обновите страницу, чтобы проверить игровой баланс.</p>}
+        </div> : finished ? <motion.div {...rise} className="event-panel rounded-xl p-6">
           <Trophy className="mx-auto text-amber-300" size={40} />
           <h2 className="text-2xl font-black mt-3">{winner === 'Ничья' ? winner : `Победитель · ${winner}`}</h2>
           <p className="caption mt-2">{fmt(totalA)} ₽ / {fmt(totalB)} ₽</p>
@@ -132,10 +166,10 @@ function MatchScreen({ room, onBack, name }) {
   </motion.div>;
 }
 
-export default function DuelsPage({ room, name, onMatch }) {
+export default function DuelsPage({ room, name, balance, pending, onMatch, onCreateDuel }) {
   return <AnimatePresence mode="wait" initial={false}>
     {room
-      ? <MatchScreen key={room.id} room={room} name={name} onBack={() => onMatch(null)} />
-      : <DuelsLobby key="lobby" name={name} onMatch={onMatch} />}
+      ? <MatchScreen key={room.id ?? "server-room"} room={room} name={name} onBack={() => onMatch(null)} />
+      : <DuelsLobby key="lobby" name={name} balance={balance} pending={pending} onMatch={onMatch} onCreateDuel={onCreateDuel} />}
   </AnimatePresence>;
 }
