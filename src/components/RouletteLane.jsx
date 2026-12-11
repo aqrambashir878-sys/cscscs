@@ -1,15 +1,23 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import SkinTile from './SkinTile';
+import useSound, { SOUNDS } from '../hooks/useSound';
 
 const STOP = 26;
 const STRIDE = 140;
 const DURATION = 3.2;
 
-export default function RouletteLane({ skin, active, resetKey, pool, label, onComplete }) {
+export default function RouletteLane({ skin, active, resetKey, pool, label, onComplete, sound = true }) {
   const viewport = useRef(null);
   const [width, setWidth] = useState(0);
   const reduced = useReducedMotion();
+  const playTick = useSound(SOUNDS.tick);
+  const progress = useRef({ key: resetKey, step: 0, finished: false });
+
+  function playback() {
+    if (progress.current.key !== resetKey) progress.current = { key: resetKey, step: 0, finished: false };
+    return progress.current;
+  }
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -31,7 +39,21 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
       <motion.div aria-hidden key={resetKey} initial={{ x: 0 }}
         animate={{ x: active ? width / 2 - (STOP * STRIDE + 65) : 0 }}
         transition={{ duration: reduced ? 0 : DURATION, ease: [.12, .7, .13, 1] }}
-        onAnimationComplete={() => { if (active) onComplete(); }}
+        onUpdate={({ x }) => {
+          if (!active || reduced || !sound || typeof x !== 'number') return;
+          const state = playback();
+          const step = Math.floor(Math.abs(x) / STRIDE);
+          if (!state.finished && step > state.step) {
+            state.step = step;
+            playTick();
+          }
+        }}
+        onAnimationComplete={() => {
+          const state = playback();
+          if (!active || state.finished) return;
+          state.finished = true;
+          onComplete();
+        }}
         className="py-3 flex gap-[10px]">
         {cells.map((item, index) => <SkinTile key={index} skin={item} compact />)}
       </motion.div>

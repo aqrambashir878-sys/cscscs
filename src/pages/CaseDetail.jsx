@@ -4,8 +4,10 @@ import CaseIllustration from '../components/CaseIllustration';
 import RouletteLane from '../components/RouletteLane';
 import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
+import useSound, { SOUNDS } from '../hooks/useSound';
 
 export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
+  const playDrop = useSound(SOUNDS.drop);
   const [spin, setSpin] = useState(null);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +37,7 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       <h1 className="text-3xl font-black">{chosen.name}</h1>
     </section>
     <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
-      onComplete={() => setFinished(true)} />
+      onComplete={() => { setFinished(true); playDrop(); }} />
     <div className="my-4 text-center">
       <button className="cta" onClick={start} disabled={pending || running}>
         {pending ? 'Открываем кейс…' : running ? 'Прокрутка…' : `Открыть кейс (${fmt(chosen.price)} ₽)`}

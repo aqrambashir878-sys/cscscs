@@ -4,6 +4,8 @@ import { Snowflake } from 'lucide-react';
 import { QUESTIONS } from './data';
 import AuthModal from './components/AuthModal';
 import DepositModal from './components/DepositModal';
+import ProfileSkeleton from './components/ProfileSkeleton';
+import { useSoundUnlock } from './hooks/useSound';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import LiveDrops from './components/LiveDrops';
@@ -35,6 +37,7 @@ function readServerProfile(data) {
     throw new ApiError('Сервер не вернул имя пользователя.');
   }
   return {
+    id: account.id ?? name,
     name,
     bc: toAmount(account.bc ?? account.balance ?? account.balance_bc),
     tokens: toAmount(account.tokens ?? account.token_balance),
@@ -154,6 +157,7 @@ function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuel
 }
 
 export default function App() {
+  useSoundUnlock();
   const [token, setToken] = useState(() => {
     try { return getToken(); } catch { return null; }
   });
@@ -355,10 +359,7 @@ export default function App() {
           <main className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">
             <AnimatePresence mode="wait">
               {waiting ? (
-                <motion.section key="loading" {...rise} className="glass w-full p-10 text-center" role="status">
-                  <Snowflake size={46} className="mx-auto text-cyan-200 motion-safe:animate-spin" aria-hidden="true" />
-                  <p className="mt-4 font-semibold">Загружаем профиль…</p>
-                </motion.section>
+                <ProfileSkeleton key="loading" />
               ) : token ? (
                 <motion.section key="error" {...rise} className="glass w-full p-8 text-center">
                   <h1 className="text-xl font-black">Профиль недоступен</h1>

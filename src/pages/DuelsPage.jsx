@@ -7,6 +7,7 @@ import RouletteLane from '../components/RouletteLane';
 import { fmt, rise } from '../utils/format';
 import { getRandomSkin } from '../utils/random';
 import { normalizeSkin } from '../utils/skin';
+import useSound, { SOUNDS } from '../hooks/useSound';
 
 function CreateRoom({ balance, pending, onClose, onCreateDuel }) {
   const [caseId, setCaseId] = useState(CASES[0].id);
@@ -104,6 +105,7 @@ function DuelsLobby({ onMatch, onCreateDuel, name, balance, pending }) {
 }
 
 function TrainingMatchScreen({ room, onBack, name }) {
+  const playWin = useSound(SOUNDS.win);
   const [round, setRound] = useState(1);
   const [drops, setDrops] = useState(null);
   const [history, setHistory] = useState([]);
@@ -116,6 +118,10 @@ function TrainingMatchScreen({ room, onBack, name }) {
   const totalA = history.reduce((sum, result) => sum + result.a.value, 0);
   const totalB = history.reduce((sum, result) => sum + result.b.value, 0);
   const winner = totalA === totalB ? 'Ничья' : totalA > totalB ? name : room.opponent;
+
+  useEffect(() => {
+    if (finished && totalA !== totalB) playWin();
+  }, [finished, playWin, totalA, totalB]);
 
   function advance() {
     if (running || finished) return;
@@ -148,7 +154,7 @@ function TrainingMatchScreen({ room, onBack, name }) {
         <RouletteLane pool={item.skins} skin={drops?.a} active={Boolean(drops)}
           resetKey={round} label={name} onComplete={() => finishLane('a')} />
         <RouletteLane pool={item.skins} skin={drops?.b} active={Boolean(drops)}
-          resetKey={round} label={opponent} onComplete={() => finishLane('b')} />
+          resetKey={round} label={opponent} sound={false} onComplete={() => finishLane('b')} />
       </div>}
       {completed && <p className="caption text-center mt-4" role="status">
         Итог раунда: {drops.a.name} (+{drops.a.value}) / {drops.b.name} (+{drops.b.value})
@@ -168,6 +174,7 @@ function TrainingMatchScreen({ room, onBack, name }) {
 }
 
 function ServerMatchScreen({ room, name, onBack, onDuelWin }) {
+  const playWin = useSound(SOUNDS.win);
   const [shown, setShown] = useState(0);
   const [refreshError, setRefreshError] = useState('');
   const playback = useRef({ index: 0, lanes: new Set() });
@@ -175,6 +182,9 @@ function ServerMatchScreen({ room, name, onBack, onDuelWin }) {
   const autoRefreshStarted = useRef(false);
   const count = room.userSkins.length;
   const finished = shown === count;
+  useEffect(() => {
+    if (finished && room.userWon) playWin();
+  }, [finished, playWin, room.userWon]);
   const index = Math.min(shown, count - 1);
   const item = CASES.find(candidate => candidate.id === room.caseId);
   const pool = item?.skins.length ? item.skins : room.userSkins;
@@ -215,7 +225,7 @@ function ServerMatchScreen({ room, name, onBack, onDuelWin }) {
         <RouletteLane pool={pool} skin={room.userSkins[index]} active
           resetKey={index} label={name} onComplete={() => finishLane('user')} />
         <RouletteLane pool={pool} skin={room.botSkins[index]} active
-          resetKey={index} label="Бот" onComplete={() => finishLane('bot')} />
+          resetKey={index} label="Бот" sound={false} onComplete={() => finishLane('bot')} />
       </div>}
       {finished && <motion.div {...rise} role="status" className="event-panel mt-6 rounded-xl p-6 text-center">
         <Trophy className="mx-auto text-amber-300" size={40} aria-hidden="true" />

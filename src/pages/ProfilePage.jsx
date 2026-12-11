@@ -1,12 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Diamond, Gem, UserRound } from 'lucide-react';
+import { Diamond, Gem, Gift, UserRound } from 'lucide-react';
 import Modal from '../components/Modal';
+import DailyBonusModal, { readDailyBonus } from '../components/DailyBonusModal';
 import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
 
 export default function ProfilePage({ profile, pending, onSell }) {
-  const { name, bc, tokens, inventory } = profile;
+  const { id, name, bc, tokens, inventory } = profile;
+  const [bonusOpen, setBonusOpen] = useState(false);
+  const [bonus, setBonus] = useState(() => readDailyBonus(id));
+
+  useEffect(() => {
+    const refresh = () => setBonus(readDailyBonus(id));
+    const clock = window.setInterval(refresh, 30000);
+    window.addEventListener('storage', refresh);
+    window.addEventListener('focus', refresh);
+    refresh();
+    return () => {
+      window.clearInterval(clock);
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [id]);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [notice, setNotice] = useState(null);
 
@@ -32,6 +48,10 @@ export default function ProfilePage({ profile, pending, onSell }) {
           <span className="flex items-center gap-2" title="Игровой баланс"><Diamond size={17} className="text-sky-300" /> {bc == null ? '—' : fmt(bc)} ₽</span>
           <span className="flex items-center gap-2"><Gem size={17} className="text-token" /> {tokens == null ? '—' : fmt(tokens)} Tokens</span>
         </div>
+        <button type="button" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-amber-200 px-4 py-2 text-sm font-bold text-slate-950"
+          disabled={Boolean(bonus)} onClick={() => setBonusOpen(true)}>
+          <Gift size={17} aria-hidden="true" /> {bonus ? 'Бонус на сегодня получен' : 'Забрать ежедневный бонус'}
+        </button>
       </section>
       <div className="my-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-black">Коллекция · {inventory.length}</h2>
@@ -55,6 +75,7 @@ export default function ProfilePage({ profile, pending, onSell }) {
       </div> : <p className="glass caption p-5">Коллекция пока пуста</p>}
 
       <AnimatePresence>
+        {bonusOpen && <DailyBonusModal key="bonus" account={id} onClaim={setBonus} onClose={() => setBonusOpen(false)} />}
         {withdrawOpen && <Modal title="Вывод скинов" onClose={() => setWithdrawOpen(false)}>
           <h2 className="text-xl font-black">Вывод скинов временно недоступен</h2>
           <button type="button" className="ghost mt-5" onClick={() => setWithdrawOpen(false)}>Понятно</button>
