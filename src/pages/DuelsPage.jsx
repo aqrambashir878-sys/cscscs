@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bot, LoaderCircle, Plus, Swords, Trophy } from 'lucide-react';
 import { CASES, INITIAL_ROOMS } from '../data';
@@ -172,17 +172,30 @@ function ServerMatchScreen({ room, name, onBack, onDuelWin }) {
   const [refreshError, setRefreshError] = useState('');
   const playback = useRef({ index: 0, lanes: new Set() });
   const refreshed = useRef(false);
+  const autoRefreshStarted = useRef(false);
   const count = room.userSkins.length;
   const finished = shown === count;
   const index = Math.min(shown, count - 1);
   const item = CASES.find(candidate => candidate.id === room.caseId);
   const pool = item?.skins.length ? item.skins : room.userSkins;
 
-  useEffect(() => {
-    if (!finished || !room.userWon || refreshed.current) return;
+  const refreshInventory = useCallback(async () => {
+    if (refreshed.current) return;
     refreshed.current = true;
-    onDuelWin().catch(() => setRefreshError('Не удалось обновить коллекцию. Перезагрузите страницу.'));
-  }, [finished, onDuelWin, room.userWon]);
+    setRefreshError('');
+    try {
+      await onDuelWin();
+    } catch {
+      refreshed.current = false;
+      setRefreshError('Не удалось обновить коллекцию.');
+    }
+  }, [onDuelWin]);
+
+  useEffect(() => {
+    if (!finished || !room.userWon || autoRefreshStarted.current) return;
+    autoRefreshStarted.current = true;
+    void refreshInventory();
+  }, [finished, refreshInventory, room.userWon]);
 
   function finishLane(lane) {
     if (finished || playback.current.index !== index) return;
@@ -209,7 +222,10 @@ function ServerMatchScreen({ room, name, onBack, onDuelWin }) {
         <h2 className="mt-3 text-2xl font-black">{room.userWon ? 'Ты выиграл' : 'Ты проиграл'}</h2>
         <p className="caption mt-2">{fmt(room.userScore)} ₽ / {fmt(room.botScore)} ₽</p>
       </motion.div>}
-      {refreshError && <p className="caption mt-3 text-center" role="alert">{refreshError}</p>}
+      {refreshError && <div className="mt-3 text-center">
+        <p className="caption" role="alert">{refreshError}</p>
+        <button type="button" className="ghost mt-2 text-sm" onClick={refreshInventory}>Повторить обновление</button>
+      </div>}
     </section>
   </motion.div>;
 }

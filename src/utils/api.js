@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, token, signal } = {}) {
+async function request(path, { method = 'GET', body, token, signal, allowNoContent = false } = {}) {
   const headers = { Accept: 'application/json' };
   if (body) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -28,6 +28,8 @@ async function request(path, { method = 'GET', body, token, signal } = {}) {
     if (signal?.aborted) throw error;
     throw new ApiError('Не удалось связаться с сервером. Попробуйте ещё раз.');
   }
+
+  if (allowNoContent && response.status === 204) return {};
 
   const data = await response.json().catch(() => null);
   if (!response.ok) {
@@ -103,4 +105,30 @@ export async function createDuel(caseId, count, token = getToken()) {
     }
     throw error;
   }
+}
+
+async function sellInventory(path, token, body) {
+  if (!token) throw new ApiError('Войдите в аккаунт, чтобы продать скины.', 401);
+  try {
+    return await request(path, {
+      method: 'POST',
+      token,
+      body,
+      signal: AbortSignal.timeout(15000),
+      allowNoContent: true,
+    });
+  } catch (error) {
+    if (error.name === 'TimeoutError' || (error instanceof ApiError && error.status == null)) {
+      throw new ApiError('Не удалось подтвердить продажу. Проверьте коллекцию перед повторной попыткой.');
+    }
+    throw error;
+  }
+}
+
+export function sellSkin(token, inventoryId) {
+  return sellInventory('inventory/sell', token, { inventoryId });
+}
+
+export function sellAllSkins(token) {
+  return sellInventory('inventory/sell-all', token);
 }

@@ -1,10 +1,27 @@
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Diamond, Gem, UserRound } from 'lucide-react';
+import Modal from '../components/Modal';
 import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
 
-export default function ProfilePage({ profile }) {
+export default function ProfilePage({ profile, pending, onSell }) {
   const { name, bc, tokens, inventory } = profile;
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  async function sell(inventoryId) {
+    if (pending) return;
+    setNotice(null);
+    try {
+      const result = await onSell(inventoryId);
+      if (result && !result.balanceUpdated) {
+        setNotice({ message: 'Продажа выполнена. Перезагрузите страницу, чтобы проверить игровой баланс.' });
+      }
+    } catch (failure) {
+      setNotice({ error: true, message: failure.message || 'Не удалось продать скин.' });
+    }
+  }
 
   return (
     <motion.div {...rise}>
@@ -16,10 +33,33 @@ export default function ProfilePage({ profile }) {
           <span className="flex items-center gap-2"><Gem size={17} className="text-token" /> {tokens == null ? '—' : fmt(tokens)} Tokens</span>
         </div>
       </section>
-      <h2 className="my-6 text-2xl font-black">Коллекция · {inventory.length}</h2>
+      <div className="my-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-black">Коллекция · {inventory.length}</h2>
+        <button type="button" className="ghost text-sm"
+          disabled={pending || inventory.length === 0} onClick={() => sell()}>Продать всё</button>
+      </div>
+      {notice && <p role={notice.error ? 'alert' : 'status'}
+        className={`mb-4 text-sm ${notice.error ? 'text-rose-300' : 'text-slate-300'}`}>{notice.message}</p>}
       {inventory.length > 0 ? <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {inventory.map(item => <SkinTile key={item.id} skin={item.skin} />)}
+        {inventory.map((item, index) => (
+          <article key={item.id ?? `missing-id-${index}`} className="min-w-0">
+            <SkinTile skin={item.skin} />
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className="ghost flex-1 px-2 text-xs"
+                disabled={pending || item.id == null} onClick={() => sell(item.id)}>Продать</button>
+              <button type="button" className="ghost flex-1 px-2 text-xs"
+                onClick={() => setWithdrawOpen(true)}>Вывести</button>
+            </div>
+          </article>
+        ))}
       </div> : <p className="glass caption p-5">Коллекция пока пуста</p>}
+
+      <AnimatePresence>
+        {withdrawOpen && <Modal title="Вывод скинов" onClose={() => setWithdrawOpen(false)}>
+          <h2 className="text-xl font-black">Вывод скинов временно недоступен</h2>
+          <button type="button" className="ghost mt-5" onClick={() => setWithdrawOpen(false)}>Понятно</button>
+        </Modal>}
+      </AnimatePresence>
     </motion.div>
   );
 }

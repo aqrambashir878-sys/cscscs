@@ -14,7 +14,7 @@ import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
 import QuizzesPage from './pages/QuizzesPage';
 import UpgradesPage from './pages/UpgradesPage';
-import { ApiError, createDuel, getMe, openCase } from './utils/api';
+import { ApiError, createDuel, getMe, openCase, sellAllSkins, sellSkin } from './utils/api';
 import { dayKey, rise } from './utils/format';
 import { getToken, removeToken, saveToken } from './utils/profile';
 import { pickQuestions } from './utils/random';
@@ -37,9 +37,9 @@ function readServerProfile(data) {
     bc: toAmount(account.bc ?? account.balance ?? account.balance_bc),
     tokens: toAmount(account.tokens ?? account.token_balance),
     inventory: Array.isArray(account.inventory)
-      ? account.inventory.flatMap((item, index) => {
+      ? account.inventory.flatMap(item => {
         const skin = normalizeSkin(item?.skin);
-        return skin ? [{ id: item.id ?? `inventory-${index}`, skin }] : [];
+        return skin ? [{ id: item.id ?? null, skin }] : [];
       }) : [],
   };
 }
@@ -49,10 +49,11 @@ function newQuiz(date = dayKey()) {
   return { date, ids, answers: [], selected: null };
 }
 
-function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuelWin, onLogout }) {
+function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuelWin, onSell, onLogout }) {
   const [page, setPage] = useState('home');
   const [selectedCase, setSelectedCase] = useState(null);
   const [room, setRoom] = useState(null);
+  const refreshedRoom = useRef(null);
   const [favorites, setFavorites] = useState([]);
   const [level, setLevel] = useState(1);
   const [quiz, setQuiz] = useState(newQuiz);
@@ -62,7 +63,19 @@ function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuel
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
   }
 
+  async function syncWinningDuel() {
+    if (!room?.server || !room.userWon || refreshedRoom.current === room) return;
+    refreshedRoom.current = room;
+    try {
+      await onDuelWin();
+    } catch (failure) {
+      if (refreshedRoom.current === room) refreshedRoom.current = null;
+      throw failure;
+    }
+  }
+
   function navigate(nextPage) {
+    void syncWinningDuel().catch(() => {});
     setSelectedCase(null);
     setRoom(null);
     setPage(nextPage);
@@ -113,11 +126,11 @@ function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuel
           onBack={() => setSelectedCase(null)} onOpen={onOpenCase} />
       : <CasesPage key="cases" cardProps={cardProps} />,
     duels: <DuelsPage key="duels" room={room} name={profile.name} balance={profile.bc}
-      pending={balancePending} onMatch={openMatch} onCreateDuel={onCreateDuel} onDuelWin={onDuelWin} />,
+      pending={balancePending} onMatch={openMatch} onCreateDuel={onCreateDuel} onDuelWin={syncWinningDuel} />,
     upgrades: <UpgradesPage key="upgrades" level={level} setLevel={setLevel} />,
     quizzes: <QuizzesPage key="quizzes" quiz={quiz} onAnswer={saveAnswer}
       onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz} />,
-    profile: <ProfilePage key="profile" profile={profile} />,
+    profile: <ProfilePage key="profile" profile={profile} pending={balancePending} onSell={onSell} />,
   };
 
   return <>
@@ -140,7 +153,18 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [balancePending, setBalancePending] = useState(false);
-  const balanceRequest = useRef(false);
+  const balanceRequest = useRef(null);
+
+  function beginBalanceRequest() {
+    let finish;
+    balanceRequest.current = new Promise(resolve => { finish = resolve; });
+    setBalancePending(true);
+    return () => {
+      balanceRequest.current = null;
+      setBalancePending(false);
+      finish();
+    };
+  }
 
   const expireSession = useCallback(() => {
     removeToken();
@@ -195,8 +219,7 @@ export default function App() {
 
   async function openServerCase(caseId) {
     if (!token || balanceRequest.current) return null;
-    balanceRequest.current = true;
-    setBalancePending(true);
+    const release = beginBalanceRequest();
     try {
       const result = await openCase(caseId, token);
       const bc = toAmount(result.balance ?? result.bc ?? result.newBalance);
@@ -233,15 +256,13 @@ export default function App() {
       }
       throw failure;
     } finally {
-      balanceRequest.current = false;
-      setBalancePending(false);
+      release();
     }
   }
 
   async function createServerDuel(caseId, count) {
     if (!token || balanceRequest.current) return null;
-    balanceRequest.current = true;
-    setBalancePending(true);
+    const release = beginBalanceRequest();
     try {
       const result = await createDuel(caseId, count, token);
       const bc = toAmount(result.newBalance);
@@ -254,15 +275,14 @@ export default function App() {
       }
       throw failure;
     } finally {
-      balanceRequest.current = false;
-      setBalancePending(false);
+      release();
     }
   }
 
   async function refreshDuelProfile() {
-    if (!token || balanceRequest.current) return;
-    balanceRequest.current = true;
-    setBalancePending(true);
+    while (balanceRequest.current) await balanceRequest.current;
+    if (!token || getToken() !== token) return;
+    const release = beginBalanceRequest();
     try {
       const updated = await getMe(token);
       setProfile(readServerProfile(updated));
@@ -270,8 +290,41 @@ export default function App() {
       if (failure.status === 401) expireSession();
       else throw failure;
     } finally {
-      balanceRequest.current = false;
-      setBalancePending(false);
+      release();
+    }
+  }
+
+  async function sellInventory(inventoryId) {
+    if (!token || balanceRequest.current) return null;
+    const release = beginBalanceRequest();
+    const sellAll = inventoryId === undefined;
+
+    try {
+      const result = await (sellAll ? sellAllSkins(token) : sellSkin(token, inventoryId));
+      const bc = toAmount(result.newBalance ?? result.balance ?? result.bc ?? result.user?.bc ?? result.user?.balance);
+      setProfile(current => current && {
+        ...current,
+        bc,
+        inventory: sellAll ? [] : current.inventory.filter(item => item.id !== inventoryId),
+      });
+      if (bc != null) return { balanceUpdated: true };
+
+      try {
+        const updated = readServerProfile(await getMe(token));
+        setProfile(updated);
+        return { balanceUpdated: updated.bc != null };
+      } catch (failure) {
+        if (failure.status === 401) throw failure;
+        return { balanceUpdated: false };
+      }
+    } catch (failure) {
+      if (failure.status === 401) {
+        expireSession();
+        return null;
+      }
+      throw failure;
+    } finally {
+      release();
     }
   }
 
@@ -287,7 +340,7 @@ export default function App() {
       <div className="relative min-h-screen">
         <SnowBackdrop />
         {profile ? <AccountSite profile={profile} balancePending={balancePending} onOpenCase={openServerCase}
-          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onLogout={logout} /> : <>
+          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onSell={sellInventory} onLogout={logout} /> : <>
           <Header onLogin={!token ? () => setAuthOpen(true) : undefined} />
           <main className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">
             <AnimatePresence mode="wait">
