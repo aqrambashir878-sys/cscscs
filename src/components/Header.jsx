@@ -1,10 +1,10 @@
-import { Diamond, Gem, LogIn, LogOut, UserRound } from 'lucide-react';
+import { Diamond, Gem, LogIn, LogOut, Plus, UserRound } from 'lucide-react';
 import { fmt } from '../utils/format';
 
 const menu = [['cases', 'Кейсы'], ['duels', 'Дуэли'], ['upgrades', 'Апгрейды'], ['quizzes', 'Опросы']];
 const lights = ['#9de9ff', '#55ffac', '#ffd687', '#ff7a91'];
 
-export default function Header({ page, profile, onNavigate, onLogin, onLogout }) {
+export default function Header({ page, profile, onNavigate, onLogin, onLogout, onDeposit }) {
   return (
     <header className="relative z-20 border-b border-sky-200/10 bg-[#07111e]/90 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-4">
@@ -27,6 +27,10 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout })
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {profile ? <>
             <span className="ghost flex items-center gap-2 text-sm" title="Игровые рубли"><Diamond size={17} className="text-sky-300" /> {profile.bc == null ? '—' : fmt(profile.bc)} ₽</span>
+            <button type="button" onClick={onDeposit}
+              className="flex items-center gap-1.5 rounded-xl border border-emerald-300/30 bg-emerald-400/15 px-3 py-2 text-sm font-bold text-emerald-100 hover:bg-emerald-400/25">
+              <Plus size={16} aria-hidden="true" /> Пополнить
+            </button>
             <span className="ghost flex items-center gap-2 text-sm"><Gem size={17} className="text-token" /> {profile.tokens == null ? '—' : fmt(profile.tokens)} Tokens</span>
             <button type="button" className="ghost flex items-center gap-2 text-sm" onClick={() => onNavigate('profile')}
               aria-current={page === 'profile' ? 'page' : undefined}><UserRound size={17} /> Профиль</button>

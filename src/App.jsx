@@ -3,6 +3,7 @@ import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-
 import { Snowflake } from 'lucide-react';
 import { QUESTIONS } from './data';
 import AuthModal from './components/AuthModal';
+import DepositModal from './components/DepositModal';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import LiveDrops from './components/LiveDrops';
@@ -12,6 +13,7 @@ import CasesPage from './pages/CasesPage';
 import DuelsPage from './pages/DuelsPage';
 import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
+import SupportPage from './pages/SupportPage';
 import QuizzesPage from './pages/QuizzesPage';
 import UpgradesPage from './pages/UpgradesPage';
 import { ApiError, createDuel, getMe, openCase, sellAllSkins, sellSkin } from './utils/api';
@@ -50,7 +52,8 @@ function newQuiz(date = dayKey()) {
 }
 
 function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuelWin, onSell, onLogout }) {
-  const [page, setPage] = useState('home');
+  const [page, setPage] = useState(() => window.location.hash === '#support' ? 'support' : 'home');
+  const [depositOpen, setDepositOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [room, setRoom] = useState(null);
   const refreshedRoom = useRef(null);
@@ -130,16 +133,23 @@ function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuel
     upgrades: <UpgradesPage key="upgrades" level={level} setLevel={setLevel} />,
     quizzes: <QuizzesPage key="quizzes" quiz={quiz} onAnswer={saveAnswer}
       onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz} />,
+    support: <SupportPage key="support" onHome={() => navigate('home')} />,
     profile: <ProfilePage key="profile" profile={profile} pending={balancePending} onSell={onSell} />,
   };
 
   return <>
-    <Header page={page} profile={profile} onNavigate={navigate} onLogout={onLogout} />
+    <Header page={page} profile={profile} onNavigate={navigate} onLogout={onLogout} onDeposit={() => setDepositOpen(true)} />
     <LiveDrops />
     <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16">
       <AnimatePresence mode="wait">{screens[page]}</AnimatePresence>
     </main>
     <Footer />
+    <AnimatePresence>
+      {depositOpen && <DepositModal onClose={() => setDepositOpen(false)} onSupport={() => {
+        setDepositOpen(false);
+        navigate('support');
+      }} />}
+    </AnimatePresence>
   </>;
 }
 

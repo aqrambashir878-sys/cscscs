@@ -16,7 +16,7 @@ export default function Modal({ title = 'Диалог', children, onClose }) {
     function handleKey(event) {
       if (event.key === 'Escape') close.current();
       if (event.key !== 'Tab') return;
-      const focusable = panel.current.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)');
+      const focusable = panel.current.querySelectorAll('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]');
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (!first) return;
