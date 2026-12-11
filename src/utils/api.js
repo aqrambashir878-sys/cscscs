@@ -1,3 +1,5 @@
+import { getToken } from './profile.js';
+
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL?.trim() || 'http://54.92.205.74:3001').replace(/\/+$/, '');
 
 export class ApiError extends Error {
@@ -86,7 +88,7 @@ export async function openCase(caseId, token) {
   }
 }
 
-export async function createDuel(caseId, count, token) {
+export async function createDuel(caseId, count, token = getToken()) {
   if (!token) throw new ApiError('Войдите в аккаунт, чтобы создать комнату.', 401);
   try {
     return await request('duels/create', {

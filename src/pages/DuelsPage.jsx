@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bot, Plus, Swords, Trophy } from 'lucide-react';
+import { Bot, LoaderCircle, Plus, Swords, Trophy } from 'lucide-react';
 import { CASES, INITIAL_ROOMS } from '../data';
 import Modal from '../components/Modal';
 import RouletteLane from '../components/RouletteLane';
 import { fmt, rise } from '../utils/format';
 import { getRandomSkin } from '../utils/random';
+import { normalizeSkin } from '../utils/skin';
 
 function CreateRoom({ balance, pending, onClose, onCreateDuel }) {
   const [caseId, setCaseId] = useState(CASES[0].id);
@@ -45,26 +46,30 @@ function CreateRoom({ balance, pending, onClose, onCreateDuel }) {
       </fieldset>
       <p className="caption">Стоимость набора · {fmt(total)} ₽</p>
       {balance != null && <p className="caption">Игровой баланс · {fmt(balance)} ₽</p>}
-      <button className="cta w-full" type="submit" disabled={pending}>
-        {pending ? 'Создаём комнату…' : 'Создать комнату'}
+      <button className="cta flex w-full items-center justify-center gap-2" type="submit" disabled={pending}>
+        {pending && <LoaderCircle size={18} className="motion-safe:animate-spin" aria-hidden="true" />}
+        {pending ? 'Сервер разыгрывает...' : 'В бой'}
       </button>
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
     </form>
   </Modal>;
 }
 
-function serverRoom(result, caseId, count) {
-  const match = result.match ?? result.duel ?? result.room ?? result;
-  const opponent = match.opponent?.username ?? match.opponent?.name ?? match.opponent;
-  return {
-    ...match,
-    server: true,
-    id: match.id ?? result.matchId ?? result.duelId ?? result.roomId,
-    caseId: match.caseId ?? match.case?.id ?? caseId,
-    count: match.count ?? count,
-    opponent: typeof opponent === 'string' ? opponent : '',
-    balanceUnavailable: result.balanceUnavailable,
-  };
+function serverRoom(result, caseId) {
+  const { userDrops, botDrops, userScore, botScore, userWon } = result;
+  const malformed = !Array.isArray(userDrops) || !Array.isArray(botDrops)
+    || userDrops.length !== botDrops.length
+    || !Number.isFinite(userScore) || !Number.isFinite(botScore)
+    || typeof userWon !== 'boolean';
+  if (malformed) throw new Error('Сервер не вернул полный результат дуэли. Проверьте игровой баланс.');
+
+  const userSkins = userDrops.map(drop => normalizeSkin(drop?.skin ?? drop));
+  const botSkins = botDrops.map(drop => normalizeSkin(drop?.skin ?? drop));
+  if (userSkins.some(skin => !skin) || botSkins.some(skin => !skin)) {
+    throw new Error('Не удалось показать выпавшие предметы. Проверьте игровой баланс.');
+  }
+
+  return { id: result.matchId, caseId, userSkins, botSkins, userScore, botScore, userWon, server: true };
 }
 
 function DuelsLobby({ onMatch, onCreateDuel, name, balance, pending }) {
@@ -73,8 +78,9 @@ function DuelsLobby({ onMatch, onCreateDuel, name, balance, pending }) {
   async function createRoom(caseId, count) {
     const result = await onCreateDuel(caseId, count);
     if (!result) return;
+    const room = serverRoom(result, caseId);
     setOpen(false);
-    onMatch(serverRoom(result, caseId, count));
+    onMatch(room);
   }
   return <motion.div {...rise}>
     <section className="glass p-7 mb-6 bg-gradient-to-r from-sky-950/90 to-slate-900/70">
@@ -97,7 +103,7 @@ function DuelsLobby({ onMatch, onCreateDuel, name, balance, pending }) {
   </motion.div>;
 }
 
-function MatchScreen({ room, onBack, name }) {
+function TrainingMatchScreen({ room, onBack, name }) {
   const [round, setRound] = useState(1);
   const [drops, setDrops] = useState(null);
   const [history, setHistory] = useState([]);
@@ -133,7 +139,6 @@ function MatchScreen({ room, onBack, name }) {
     <button className="ghost mb-5" onClick={onBack} disabled={running}>← К лобби</button>
     <section className="glass p-5 md:p-7">
       <h1 className="text-center text-2xl font-black">{item?.name ?? room.case?.name ?? room.caseId} · раунд {round} / {room.count}</h1>
-      {room.server && room.id != null && <p className="caption mt-2 text-center">Комната № {room.id}</p>}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 my-7 text-center">
         <div className="min-w-0"><h2 className="font-bold truncate">{name}</h2><p className="text-cyan-200">{fmt(totalA)} ₽</p></div>
         <span className="font-black text-3xl text-slate-400">VS</span>
@@ -149,11 +154,7 @@ function MatchScreen({ room, onBack, name }) {
         Итог раунда: {drops.a.name} (+{drops.a.value}) / {drops.b.name} (+{drops.b.value})
       </p>}
       <div className="text-center mt-6">
-        {room.server ? <div role="status" className="space-y-2">
-          <p>Комната создана</p>
-          <p className="caption">Серверные раунды пока недоступны.</p>
-          {room.balanceUnavailable && <p className="caption">Обновите страницу, чтобы проверить игровой баланс.</p>}
-        </div> : finished ? <motion.div {...rise} className="event-panel rounded-xl p-6">
+        {finished ? <motion.div {...rise} className="event-panel rounded-xl p-6">
           <Trophy className="mx-auto text-amber-300" size={40} />
           <h2 className="text-2xl font-black mt-3">{winner === 'Ничья' ? winner : `Победитель · ${winner}`}</h2>
           <p className="caption mt-2">{fmt(totalA)} ₽ / {fmt(totalB)} ₽</p>
@@ -166,10 +167,58 @@ function MatchScreen({ room, onBack, name }) {
   </motion.div>;
 }
 
-export default function DuelsPage({ room, name, balance, pending, onMatch, onCreateDuel }) {
+function ServerMatchScreen({ room, name, onBack, onDuelWin }) {
+  const [shown, setShown] = useState(0);
+  const [refreshError, setRefreshError] = useState('');
+  const playback = useRef({ index: 0, lanes: new Set() });
+  const refreshed = useRef(false);
+  const count = room.userSkins.length;
+  const finished = shown === count;
+  const index = Math.min(shown, count - 1);
+  const item = CASES.find(candidate => candidate.id === room.caseId);
+  const pool = item?.skins.length ? item.skins : room.userSkins;
+
+  useEffect(() => {
+    if (!finished || !room.userWon || refreshed.current) return;
+    refreshed.current = true;
+    onDuelWin().catch(() => setRefreshError('Не удалось обновить коллекцию. Перезагрузите страницу.'));
+  }, [finished, onDuelWin, room.userWon]);
+
+  function finishLane(lane) {
+    if (finished || playback.current.index !== index) return;
+    playback.current.lanes.add(lane);
+    if (playback.current.lanes.size === 2) {
+      playback.current = { index: index + 1, lanes: new Set() };
+      setShown(index + 1);
+    }
+  }
+
+  return <motion.div {...rise}>
+    <button className="ghost mb-5" onClick={onBack} disabled={!finished}>← К лобби</button>
+    <section className="glass p-5 md:p-7">
+      <h1 className="text-center text-2xl font-black">{item?.name ?? 'Дуэль'} · Дуэль с ботом</h1>
+      {count > 0 && <div className="mt-7 space-y-5">
+        <p className="caption text-center">Выпадение {index + 1} из {count}</p>
+        <RouletteLane pool={pool} skin={room.userSkins[index]} active
+          resetKey={index} label={name} onComplete={() => finishLane('user')} />
+        <RouletteLane pool={pool} skin={room.botSkins[index]} active
+          resetKey={index} label="Бот" onComplete={() => finishLane('bot')} />
+      </div>}
+      {finished && <motion.div {...rise} role="status" className="event-panel mt-6 rounded-xl p-6 text-center">
+        <Trophy className="mx-auto text-amber-300" size={40} aria-hidden="true" />
+        <h2 className="mt-3 text-2xl font-black">{room.userWon ? 'Ты выиграл' : 'Ты проиграл'}</h2>
+        <p className="caption mt-2">{fmt(room.userScore)} ₽ / {fmt(room.botScore)} ₽</p>
+      </motion.div>}
+      {refreshError && <p className="caption mt-3 text-center" role="alert">{refreshError}</p>}
+    </section>
+  </motion.div>;
+}
+
+export default function DuelsPage({ room, name, balance, pending, onMatch, onCreateDuel, onDuelWin }) {
+  const Match = room?.server ? ServerMatchScreen : TrainingMatchScreen;
   return <AnimatePresence mode="wait" initial={false}>
     {room
-      ? <MatchScreen key={room.id ?? "server-room"} room={room} name={name} onBack={() => onMatch(null)} />
+      ? <Match key={room.id ?? 'server-room'} room={room} name={name} onBack={() => onMatch(null)} onDuelWin={onDuelWin} />
       : <DuelsLobby key="lobby" name={name} balance={balance} pending={pending} onMatch={onMatch} onCreateDuel={onCreateDuel} />}
   </AnimatePresence>;
 }

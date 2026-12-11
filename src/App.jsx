@@ -49,7 +49,7 @@ function newQuiz(date = dayKey()) {
   return { date, ids, answers: [], selected: null };
 }
 
-function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onLogout }) {
+function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuelWin, onLogout }) {
   const [page, setPage] = useState('home');
   const [selectedCase, setSelectedCase] = useState(null);
   const [room, setRoom] = useState(null);
@@ -113,7 +113,7 @@ function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onLogo
           onBack={() => setSelectedCase(null)} onOpen={onOpenCase} />
       : <CasesPage key="cases" cardProps={cardProps} />,
     duels: <DuelsPage key="duels" room={room} name={profile.name} balance={profile.bc}
-      pending={balancePending} onMatch={openMatch} onCreateDuel={onCreateDuel} />,
+      pending={balancePending} onMatch={openMatch} onCreateDuel={onCreateDuel} onDuelWin={onDuelWin} />,
     upgrades: <UpgradesPage key="upgrades" level={level} setLevel={setLevel} />,
     quizzes: <QuizzesPage key="quizzes" quiz={quiz} onAnswer={saveAnswer}
       onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz} />,
@@ -244,27 +244,31 @@ export default function App() {
     setBalancePending(true);
     try {
       const result = await createDuel(caseId, count, token);
-      const bc = toAmount(result.balance ?? result.newBalance ?? result.bc ?? result.user?.bc ?? result.user?.balance);
-      if (bc != null) {
-        setProfile(current => current && { ...current, bc });
-        return result;
-      }
-
-      try {
-        const updated = readServerProfile(await getMe(token));
-        setProfile(updated);
-        return result;
-      } catch (failure) {
-        if (failure.status === 401) throw failure;
-        setProfile(current => current && { ...current, bc: null });
-        return { ...result, balanceUnavailable: true };
-      }
+      const bc = toAmount(result.newBalance);
+      if (bc != null) setProfile(current => current && { ...current, bc });
+      return result;
     } catch (failure) {
       if (failure.status === 401) {
         expireSession();
         return null;
       }
       throw failure;
+    } finally {
+      balanceRequest.current = false;
+      setBalancePending(false);
+    }
+  }
+
+  async function refreshDuelProfile() {
+    if (!token || balanceRequest.current) return;
+    balanceRequest.current = true;
+    setBalancePending(true);
+    try {
+      const updated = await getMe(token);
+      setProfile(readServerProfile(updated));
+    } catch (failure) {
+      if (failure.status === 401) expireSession();
+      else throw failure;
     } finally {
       balanceRequest.current = false;
       setBalancePending(false);
@@ -283,7 +287,7 @@ export default function App() {
       <div className="relative min-h-screen">
         <SnowBackdrop />
         {profile ? <AccountSite profile={profile} balancePending={balancePending} onOpenCase={openServerCase}
-          onCreateDuel={createServerDuel} onLogout={logout} /> : <>
+          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onLogout={logout} /> : <>
           <Header onLogin={!token ? () => setAuthOpen(true) : undefined} />
           <main className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">
             <AnimatePresence mode="wait">
