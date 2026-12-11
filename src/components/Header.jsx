@@ -26,7 +26,7 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout })
         </nav>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {profile ? <>
-            <span className="ghost flex items-center gap-2 text-sm"><Diamond size={17} className="text-sky-300" /> {profile.bc == null ? '—' : fmt(profile.bc)} BC</span>
+            <span className="ghost flex items-center gap-2 text-sm" title="Игровые рубли"><Diamond size={17} className="text-sky-300" /> {profile.bc == null ? '—' : fmt(profile.bc)} ₽</span>
             <span className="ghost flex items-center gap-2 text-sm"><Gem size={17} className="text-token" /> {profile.tokens == null ? '—' : fmt(profile.tokens)} Tokens</span>
             <button type="button" className="ghost flex items-center gap-2 text-sm" onClick={() => onNavigate('profile')}
               aria-current={page === 'profile' ? 'page' : undefined}><UserRound size={17} /> Профиль</button>

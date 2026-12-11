@@ -17,7 +17,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite }) {
       <CaseIllustration caseData={caseData} />
       <h3 className="font-black text-xl">{caseData.name}</h3>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-bold text-cyan-200">{fmt(caseData.price)} BC</span>
+        <span className="text-sm font-bold text-cyan-200">{fmt(caseData.price)} ₽</span>
       </div>
     </button>
   </motion.article>;

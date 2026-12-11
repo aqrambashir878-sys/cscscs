@@ -2,6 +2,8 @@ export const CATEGORIES = {
   winter: 'Зимние',
   knife: 'Ножевые',
   exclusive: 'Эксклюзивные',
+  budget: 'Бюджетные',
+  premium: 'Премиум',
 };
 
 export const RARITIES = {
@@ -15,367 +17,95 @@ export const RARITIES = {
   knife: { label: "Ножи/Перчатки", color: "#ffd700" },
 };
 
-// Названия и исходные изображения взяты из skins.json ByMykel/CSGO-API.
-// PNG поставляются вместе со сборкой через public/assets/skins.
-// Порядок первых девяти записей нужен для переноса старых коллекций.
-// value — условная стоимость в BC. Вес выпадения равен 1 / chance.
 export const SKINS = [
-  {
-    id: "usp-ticket", gun: "USP-S", name: "Ticket to Hell",
-    value: 25, rarity: "restricted", chance: 1,
-    image: "/assets/skins/usp-ticket.png",
-  },
-  {
-    id: "glock-water", gun: "Glock-18", name: "Water Elemental",
-    value: 45, rarity: "classified", chance: 3,
-    image: "/assets/skins/glock-water.png",
-  },
-  {
-    id: "mac-disco", gun: "MAC-10", name: "Disco Tech",
-    value: 80, rarity: "classified", chance: 6,
-    image: "/assets/skins/mac-disco.png",
-  },
-  {
-    id: "mp9-starlight", gun: "MP9", name: "Starlight Protector",
-    value: 120, rarity: "covert", chance: 16,
-    image: "/assets/skins/mp9-starlight.png",
-  },
-  {
-    id: "ak-redline", gun: "AK-47", name: "Redline",
-    value: 180, rarity: "classified", chance: 8,
-    image: "/assets/skins/ak-redline.png",
-  },
-  {
-    id: "m4-decimator", gun: "M4A1-S", name: "Decimator",
-    value: 220, rarity: "classified", chance: 10,
-    image: "/assets/skins/m4-decimator.png",
-  },
-  {
-    id: "awp-asiimov", gun: "AWP", name: "Asiimov",
-    value: 450, rarity: "covert", chance: 45,
-    image: "/assets/skins/awp-asiimov.png",
-  },
-  {
-    id: "deagle-printstream", gun: "Desert Eagle", name: "Printstream",
-    value: 600, rarity: "covert", chance: 45,
-    image: "/assets/skins/deagle-printstream.png",
-  },
-  {
-    id: "bayonet-doppler", gun: "Bayonet", name: "Doppler",
-    value: 1500, rarity: "knife", chance: 100,
-    image: "/assets/skins/bayonet-doppler.png",
-  },
-  {
-    id: "ak-asiimov", gun: "AK-47", name: "Asiimov",
-    value: 420, rarity: "covert", chance: 34,
-    image: "/assets/skins/ak-asiimov.png",
-  },
-  {
-    id: "ak-vulcan", gun: "AK-47", name: "Vulcan",
-    value: 590, rarity: "covert", chance: 47,
-    image: "/assets/skins/ak-vulcan.png",
-  },
-  {
-    id: "ak-neon-rider", gun: "AK-47", name: "Neon Rider",
-    value: 510, rarity: "covert", chance: 38,
-    image: "/assets/skins/ak-neon-rider.png",
-  },
-  {
-    id: "ak-bloodsport", gun: "AK-47", name: "Bloodsport",
-    value: 490, rarity: "covert", chance: 36,
-    image: "/assets/skins/ak-bloodsport.png",
-  },
-  {
-    id: "ak-fire-serpent", gun: "AK-47", name: "Fire Serpent",
-    value: 1400, rarity: "covert", chance: 79,
-    image: "/assets/skins/ak-fire-serpent.png",
-  },
-  {
-    id: "ak-aquamarine", gun: "AK-47", name: "Aquamarine Revenge",
-    value: 360, rarity: "covert", chance: 29,
-    image: "/assets/skins/ak-aquamarine.png",
-  },
-  {
-    id: "ak-inheritance", gun: "AK-47", name: "Inheritance",
-    value: 650, rarity: "covert", chance: 48,
-    image: "/assets/skins/ak-inheritance.png",
-  },
-  {
-    id: "ak-case-hardened", gun: "AK-47", name: "Case Hardened",
-    value: 680, rarity: "classified", chance: 52,
-    image: "/assets/skins/ak-case-hardened.png",
-  },
-  {
-    id: "ak-slate", gun: "AK-47", name: "Slate",
-    value: 105, rarity: "restricted", chance: 7,
-    image: "/assets/skins/ak-slate.png",
-  },
-  {
-    id: "awp-dragon-lore", gun: "AWP", name: "Dragon Lore",
-    value: 3600, rarity: "covert", chance: 98,
-    image: "/assets/skins/awp-dragon-lore.png",
-  },
-  {
-    id: "awp-medusa", gun: "AWP", name: "Medusa",
-    value: 2300, rarity: "covert", chance: 87,
-    image: "/assets/skins/awp-medusa.png",
-  },
-  {
-    id: "awp-gungnir", gun: "AWP", name: "Gungnir",
-    value: 3500, rarity: "covert", chance: 96,
-    image: "/assets/skins/awp-gungnir.png",
-  },
-  {
-    id: "awp-lightning", gun: "AWP", name: "Lightning Strike",
-    value: 1100, rarity: "covert", chance: 65,
-    image: "/assets/skins/awp-lightning.png",
-  },
-  {
-    id: "awp-neo-noir", gun: "AWP", name: "Neo-Noir",
-    value: 460, rarity: "covert", chance: 36,
-    image: "/assets/skins/awp-neo-noir.png",
-  },
-  {
-    id: "awp-hyper-beast", gun: "AWP", name: "Hyper Beast",
-    value: 390, rarity: "covert", chance: 34,
-    image: "/assets/skins/awp-hyper-beast.png",
-  },
-  {
-    id: "awp-worm-god", gun: "AWP", name: "Worm God",
-    value: 72, rarity: "restricted", chance: 5,
-    image: "/assets/skins/awp-worm-god.png",
-  },
-  {
-    id: "m4a4-howl", gun: "M4A4", name: "Howl",
-    value: 3300, rarity: "contraband", chance: 97,
-    image: "/assets/skins/m4a4-howl.png",
-  },
-  {
-    id: "m4a4-the-emperor", gun: "M4A4", name: "The Emperor",
-    value: 520, rarity: "covert", chance: 40,
-    image: "/assets/skins/m4a4-the-emperor.png",
-  },
-  {
-    id: "m4a4-desolate-space", gun: "M4A4", name: "Desolate Space",
-    value: 270, rarity: "classified", chance: 16,
-    image: "/assets/skins/m4a4-desolate-space.png",
-  },
-  {
-    id: "m4a4-neo-noir", gun: "M4A4", name: "Neo-Noir",
-    value: 350, rarity: "covert", chance: 30,
-    image: "/assets/skins/m4a4-neo-noir.png",
-  },
-  {
-    id: "m4a1s-printstream", gun: "M4A1-S", name: "Printstream",
-    value: 710, rarity: "covert", chance: 51,
-    image: "/assets/skins/m4a1s-printstream.png",
-  },
-  {
-    id: "m4a1s-blue-phosphor", gun: "M4A1-S", name: "Blue Phosphor",
-    value: 1200, rarity: "classified", chance: 63,
-    image: "/assets/skins/m4a1s-blue-phosphor.png",
-  },
-  {
-    id: "m4a1s-chanticos-fire", gun: "M4A1-S", name: "Chantico's Fire",
-    value: 480, rarity: "covert", chance: 37,
-    image: "/assets/skins/m4a1s-chanticos-fire.png",
-  },
-  {
-    id: "m4a1s-hyper-beast", gun: "M4A1-S", name: "Hyper Beast",
-    value: 390, rarity: "covert", chance: 31,
-    image: "/assets/skins/m4a1s-hyper-beast.png",
-  },
-  {
-    id: "usp-kill-confirmed", gun: "USP-S", name: "Kill Confirmed",
-    value: 550, rarity: "covert", chance: 41,
-    image: "/assets/skins/usp-kill-confirmed.png",
-  },
-  {
-    id: "usp-printstream", gun: "USP-S", name: "Printstream",
-    value: 340, rarity: "covert", chance: 28,
-    image: "/assets/skins/usp-printstream.png",
-  },
-  {
-    id: "deagle-blaze", gun: "Desert Eagle", name: "Blaze",
-    value: 1050, rarity: "restricted", chance: 60,
-    image: "/assets/skins/deagle-blaze.png",
-  },
-  {
-    id: "deagle-code-red", gun: "Desert Eagle", name: "Code Red",
-    value: 430, rarity: "covert", chance: 34,
-    image: "/assets/skins/deagle-code-red.png",
-  },
-  {
-    id: "glock-fade", gun: "Glock-18", name: "Fade",
-    value: 1450, rarity: "restricted", chance: 72,
-    image: "/assets/skins/glock-fade.png",
-  },
-  {
-    id: "glock-vogue", gun: "Glock-18", name: "Vogue",
-    value: 150, rarity: "classified", chance: 10,
-    image: "/assets/skins/glock-vogue.png",
-  },
-  {
-    id: "p250-sand-dune", gun: "P250", name: "Sand Dune",
-    value: 15, rarity: "consumer", chance: 1,
-    image: "/assets/skins/p250-sand-dune.png",
-  },
-  {
-    id: "p90-sand-spray", gun: "P90", name: "Sand Spray",
-    value: 18, rarity: "consumer", chance: 1,
-    image: "/assets/skins/p90-sand-spray.png",
-  },
-  {
-    id: "mp9-slide", gun: "MP9", name: "Slide",
-    value: 20, rarity: "consumer", chance: 2,
-    image: "/assets/skins/mp9-slide.png",
-  },
-  {
-    id: "mp7-anodized-navy", gun: "MP7", name: "Anodized Navy",
-    value: 55, rarity: "mil-spec", chance: 4,
-    image: "/assets/skins/mp7-anodized-navy.png",
-  },
-  {
-    id: "glock-high-beam", gun: "Glock-18", name: "High Beam",
-    value: 40, rarity: "industrial", chance: 3,
-    image: "/assets/skins/glock-high-beam.png",
-  },
-  {
-    id: "karambit-marble-fade", gun: "Karambit", name: "Marble Fade",
-    value: 2500, rarity: "knife", chance: 100,
-    image: "/assets/skins/karambit-marble-fade.png",
-  },
-  {
-    id: "butterfly-fade", gun: "Butterfly Knife", name: "Fade",
-    value: 2700, rarity: "knife", chance: 100,
-    image: "/assets/skins/butterfly-fade.png",
-  },
-  {
-    id: "m9-tiger-tooth", gun: "M9 Bayonet", name: "Tiger Tooth",
-    value: 1700, rarity: "knife", chance: 96,
-    image: "/assets/skins/m9-tiger-tooth.png",
-  },
-  {
-    id: "sport-vice", gun: "Sport Gloves", name: "Vice",
-    value: 2100, rarity: "knife", chance: 99,
-    image: "/assets/skins/sport-vice.png",
-  },
-  {
-    id: "sport-pandoras-box", gun: "Sport Gloves", name: "Pandora's Box",
-    value: 2800, rarity: "knife", chance: 100,
-    image: "/assets/skins/sport-pandoras-box.png",
-  },
-  {
-    id: "driver-king-snake", gun: "Driver Gloves", name: "King Snake",
-    value: 1600, rarity: "knife", chance: 98,
-    image: "/assets/skins/driver-king-snake.png",
-  },
+  { id: "p250-sand-dune", gun: "P250", name: "Sand Dune", value: 10, rarity: "consumer", chance: 1, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_p250_sand_dune.png" },
+  { id: "glock-high-beam", gun: "Glock-18", name: "High Beam", value: 25, rarity: "industrial", chance: 2, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_glock18_high_beam.png" },
+  { id: "p90-sand-spray", gun: "P90", name: "Sand Spray", value: 15, rarity: "consumer", chance: 2, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_p90_sand_spray.png" },
+  { id: "mp9-slide", gun: "MP9", name: "Slide", value: 20, rarity: "consumer", chance: 3, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_mp9_slide.png" },
+  { id: "usp-ticket", gun: "USP-S", name: "Ticket to Hell", value: 45, rarity: "restricted", chance: 4, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_usp_s_ticket_to_hell.png" },
+  { id: "glock-water", gun: "Glock-18", name: "Water Elemental", value: 60, rarity: "classified", chance: 5, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_glock18_water_elemental.png" },
+  { id: "mac-disco", gun: "MAC-10", name: "Disco Tech", value: 80, rarity: "classified", chance: 6, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_mac10_disco_tech.png" },
+  { id: "mp7-anodized-navy", gun: "MP7", name: "Anodized Navy", value: 55, rarity: "mil-spec", chance: 6, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_mp7_anodized_navy.png" },
+  { id: "ak-slate", gun: "AK-47", name: "Slate", value: 90, rarity: "restricted", chance: 7, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_slate.png" },
+  { id: "glock-vogue", gun: "Glock-18", name: "Vogue", value: 120, rarity: "classified", chance: 8, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_glock18_vogue.png" },
+  { id: "mp9-starlight", gun: "MP9", name: "Starlight Protector", value: 150, rarity: "covert", chance: 10, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_mp9_starlight_protector.png" },
+  { id: "ak-redline", gun: "AK-47", name: "Redline", value: 200, rarity: "classified", chance: 11, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_redline.png" },
+  { id: "m4-decimator", gun: "M4A1-S", name: "Decimator", value: 250, rarity: "classified", chance: 12, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a1_s_decimator.png" },
+  { id: "m4a4-desolate-space", gun: "M4A4", name: "Desolate Space", value: 300, rarity: "classified", chance: 14, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a4_desolate_space.png" },
+  { id: "awp-worm-god", gun: "AWP", name: "Worm God", value: 120, rarity: "restricted", chance: 8, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_worm_god.png" },
+  { id: "usp-printstream", gun: "USP-S", name: "Printstream", value: 400, rarity: "covert", chance: 15, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_usp_s_printstream.png" },
+  { id: "awp-neo-noir", gun: "AWP", name: "Neo-Noir", value: 450, rarity: "covert", chance: 16, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_neo_noir.png" },
+  { id: "ak-asiimov", gun: "AK-47", name: "Asiimov", value: 500, rarity: "covert", chance: 18, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_asiimov.png" },
+  { id: "deagle-code-red", gun: "Desert Eagle", name: "Code Red", value: 550, rarity: "covert", chance: 19, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_desert_eagle_code_red.png" },
+  { id: "awp-asiimov", gun: "AWP", name: "Asiimov", value: 600, rarity: "covert", chance: 20, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_asiimov.png" },
+  { id: "m4a1s-chanticos-fire", gun: "M4A1-S", name: "Chantico's Fire", value: 650, rarity: "covert", chance: 21, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a1_s_chanticos_fire.png" },
+  { id: "ak-vulcan", gun: "AK-47", name: "Vulcan", value: 700, rarity: "covert", chance: 22, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_vulcan.png" },
+  { id: "m4a4-the-emperor", gun: "M4A4", name: "The Emperor", value: 750, rarity: "covert", chance: 24, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a4_the_emperor.png" },
+  { id: "m4a1s-hyper-beast", gun: "M4A1-S", name: "Hyper Beast", value: 800, rarity: "covert", chance: 25, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a1_s_hyper_beast.png" },
+  { id: "ak-neon-rider", gun: "AK-47", name: "Neon Rider", value: 850, rarity: "covert", chance: 26, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_neon_rider.png" },
+  { id: "usp-kill-confirmed", gun: "USP-S", name: "Kill Confirmed", value: 900, rarity: "covert", chance: 27, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_usp_s_kill_confirmed.png" },
+  { id: "deagle-blaze", gun: "Desert Eagle", name: "Blaze", value: 1000, rarity: "restricted", chance: 28, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_desert_eagle_blaze.png" },
+  { id: "m4a1s-blue-phosphor", gun: "M4A1-S", name: "Blue Phosphor", value: 1100, rarity: "classified", chance: 30, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a1_s_blue_phosphor.png" },
+  { id: "ak-bloodsport", gun: "AK-47", name: "Bloodsport", value: 1200, rarity: "covert", chance: 32, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_bloodsport.png" },
+  { id: "glock-fade", gun: "Glock-18", name: "Fade", value: 1300, rarity: "restricted", chance: 34, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_glock18_fade.png" },
+  { id: "ak-inheritance", gun: "AK-47", name: "Inheritance", value: 1400, rarity: "covert", chance: 36, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_inheritance.png" },
+  { id: "ak-aquamarine", gun: "AK-47", name: "Aquamarine Revenge", value: 1500, rarity: "covert", chance: 38, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_aquamarine_revenge.png" },
+  { id: "m4a4-howl", gun: "M4A4", name: "Howl", value: 1600, rarity: "contraband", chance: 40, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a4_howl.png" },
+  { id: "m4a1s-printstream", gun: "M4A1-S", name: "Printstream", value: 1700, rarity: "covert", chance: 42, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a1_s_printstream.png" },
+  { id: "awp-lightning", gun: "AWP", name: "Lightning Strike", value: 1800, rarity: "covert", chance: 44, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_lightning_strike.png" },
+  { id: "ak-case-hardened", gun: "AK-47", name: "Case Hardened", value: 1900, rarity: "classified", chance: 46, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_case_hardened.png" },
+  { id: "ak-fire-serpent", gun: "AK-47", name: "Fire Serpent", value: 2000, rarity: "covert", chance: 48, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_ak47_fire_serpent.png" },
+  { id: "deagle-printstream", gun: "Desert Eagle", name: "Printstream", value: 2100, rarity: "covert", chance: 50, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_desert_eagle_printstream.png" },
+  { id: "awp-hyper-beast", gun: "AWP", name: "Hyper Beast", value: 2200, rarity: "covert", chance: 52, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_hyper_beast.png" },
+  { id: "awp-medusa", gun: "AWP", name: "Medusa", value: 2300, rarity: "covert", chance: 54, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_medusa.png" },
+  { id: "m4a4-neo-noir", gun: "M4A4", name: "Neo-Noir", value: 2400, rarity: "covert", chance: 56, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m4a4_neo_noir.png" },
+  { id: "awp-gungnir", gun: "AWP", name: "Gungnir", value: 2500, rarity: "covert", chance: 58, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_gungnir.png" },
+  { id: "awp-dragon-lore", gun: "AWP", name: "Dragon Lore", value: 2600, rarity: "covert", chance: 60, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_awp_dragon_lore.png" },
+  { id: "bayonet-doppler", gun: "Bayonet", name: "Doppler", value: 3000, rarity: "knife", chance: 70, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_bayonet_doppler.png" },
+  { id: "m9-tiger-tooth", gun: "M9 Bayonet", name: "Tiger Tooth", value: 3200, rarity: "knife", chance: 72, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_m9_bayonet_tiger_tooth.png" },
+  { id: "driver-king-snake", gun: "Driver Gloves", name: "King Snake", value: 3400, rarity: "knife", chance: 74, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_driver_gloves_king_snake.png" },
+  { id: "sport-vice", gun: "Sport Gloves", name: "Vice", value: 3600, rarity: "knife", chance: 76, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_sport_gloves_vice.png" },
+  { id: "butterfly-fade", gun: "Butterfly Knife", name: "Fade", value: 3800, rarity: "knife", chance: 78, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_butterfly_knife_fade.png" },
+  { id: "karambit-marble-fade", gun: "Karambit", name: "Marble Fade", value: 4000, rarity: "knife", chance: 80, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_karambit_marble_fade.png" },
+  { id: "sport-pandoras-box", gun: "Sport Gloves", name: "Pandora's Box", value: 4200, rarity: "knife", chance: 82, image: "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/images/skins/weapon_sport_gloves_pandoras_box.png" },
 ];
 
 const skinsById = new Map(SKINS.map(skin => [skin.id, skin]));
 
 export const CASES = [
-  {
-    id: "snow", name: "Ледяной Разлом", price: 250, color: "#8de8ff",
-    category: "winter", maxSupply: 120,
-    caseImage: "/assets/cases/snowstorm.png",
-    skinIds: [
-      "usp-ticket", "glock-water", "ak-redline", "awp-asiimov", "bayonet-doppler",
-      "deagle-printstream", "ak-vulcan", "awp-gungnir", "m4a1s-printstream", "m4a1s-blue-phosphor",
-      "usp-printstream", "glock-high-beam",
-    ],
-  },
-  {
-    id: "xmas", name: "Полярная Звезда", price: 350, color: "#55ffac",
-    category: "winter", maxSupply: 90,
-    caseImage: "/assets/cases/polaris.png",
-    skinIds: [
-      "usp-ticket", "m4-decimator", "deagle-printstream", "glock-water", "mp9-starlight",
-      "ak-aquamarine", "m4a1s-hyper-beast", "glock-fade", "mp9-slide", "butterfly-fade",
-    ],
-  },
-  {
-    id: "year", name: "Наследие Дракона", price: 500, color: "#f7d17c",
-    category: "exclusive", maxSupply: 75,
-    caseImage: "/assets/cases/dragon-legacy.png",
-    skinIds: [
-      "usp-ticket", "ak-redline", "deagle-printstream", "ak-fire-serpent", "ak-inheritance",
-      "awp-dragon-lore", "awp-medusa", "awp-worm-god", "m4a4-the-emperor", "p250-sand-dune",
-      "driver-king-snake",
-    ],
-  },
-  {
-    id: "neon", name: "Кибер-Синдикат", price: 100, color: "#b67aff",
-    category: "exclusive", maxSupply: 160,
-    caseImage: "/assets/cases/neon.png",
-    skinIds: [
-      "usp-ticket", "glock-water", "mp9-starlight", "mac-disco", "m4-decimator",
-      "ak-neon-rider", "ak-slate", "awp-lightning", "awp-neo-noir", "m4a4-neo-noir",
-      "glock-vogue", "sport-vice",
-    ],
-  },
-  {
-    id: "inferno", name: "Пекло", price: 150, color: "#ff904e",
-    category: "knife", maxSupply: 120,
-    caseImage: "/assets/cases/inferno.png",
-    skinIds: [
-      "usp-ticket", "glock-water", "mac-disco", "deagle-printstream", "ak-redline",
-      "bayonet-doppler", "ak-bloodsport", "awp-hyper-beast", "m4a4-howl", "m4a1s-chanticos-fire",
-      "usp-kill-confirmed", "deagle-blaze", "deagle-code-red", "p90-sand-spray", "m9-tiger-tooth",
-    ],
-  },
-  {
-    id: "frost", name: "Аномалия", price: 300, color: "#90acff",
-    category: "winter", maxSupply: 140,
-    caseImage: "/assets/cases/anomaly.png",
-    skinIds: [
-      "usp-ticket", "mac-disco", "ak-redline", "m4-decimator", "awp-asiimov",
-      "ak-asiimov", "ak-case-hardened", "m4a4-desolate-space", "mp7-anodized-navy", "karambit-marble-fade",
-      "sport-pandoras-box",
-    ],
-  },
+  { id: "starter", name: "Стартовый", price: 99, color: "#a5b1c2", category: "budget", maxSupply: 1000, caseImage: "/assets/cases/starter.png", skinIds: ["p250-sand-dune", "glock-high-beam", "p90-sand-spray", "mp9-slide", "usp-ticket"] },
+  { id: "snow", name: "Ледяной Разлом", price: 250, color: "#8de8ff", category: "winter", maxSupply: 120, caseImage: "/assets/cases/snowstorm.png", skinIds: ["p250-sand-dune", "usp-ticket", "glock-water", "ak-redline", "awp-asiimov", "bayonet-doppler", "deagle-printstream"] },
+  { id: "frost", name: "Аномалия", price: 500, color: "#90acff", category: "winter", maxSupply: 140, caseImage: "/assets/cases/anomaly.png", skinIds: ["mp9-slide", "mac-disco", "ak-redline", "m4-decimator", "awp-asiimov", "ak-asiimov", "ak-case-hardened", "m4a4-desolate-space", "karambit-marble-fade"] },
+  { id: "xmas", name: "Полярная Звезда", price: 750, color: "#55ffac", category: "winter", maxSupply: 90, caseImage: "/assets/cases/polaris.png", skinIds: ["p250-sand-dune", "usp-ticket", "m4-decimator", "deagle-printstream", "glock-water", "mp9-starlight", "ak-aquamarine", "m4a1s-hyper-beast", "glock-fade", "butterfly-fade"] },
+  { id: "neon", name: "Кибер-Синдикат", price: 1000, color: "#b67aff", category: "exclusive", maxSupply: 160, caseImage: "/assets/cases/neon.png", skinIds: ["usp-ticket", "glock-water", "mp9-starlight", "mac-disco", "m4-decimator", "ak-neon-rider", "ak-slate", "awp-lightning", "awp-neo-noir", "m4a4-neo-noir", "sport-vice"] },
+  { id: "year", name: "Наследие Дракона", price: 1500, color: "#f7d17c", category: "exclusive", maxSupply: 75, caseImage: "/assets/cases/dragon-legacy.png", skinIds: ["usp-ticket", "ak-redline", "deagle-printstream", "ak-fire-serpent", "ak-inheritance", "awp-dragon-lore", "awp-medusa", "awp-worm-god", "m4a4-the-emperor", "driver-king-snake"] },
+  { id: "inferno", name: "Пекло", price: 2000, color: "#ff904e", category: "knife", maxSupply: 120, caseImage: "/assets/cases/inferno.png", skinIds: ["usp-ticket", "glock-water", "mac-disco", "deagle-printstream", "ak-redline", "bayonet-doppler", "ak-bloodsport", "awp-hyper-beast", "m4a4-howl", "m4a1s-chanticos-fire", "m9-tiger-tooth"] },
+  { id: "elite", name: "Элитный", price: 3000, color: "#ffd700", category: "premium", maxSupply: 50, caseImage: "/assets/cases/elite.png", skinIds: ["ak-redline", "awp-asiimov", "deagle-printstream", "ak-vulcan", "awp-gungnir", "m4a1s-printstream", "m4a1s-blue-phosphor", "usp-printstream", "m9-tiger-tooth", "karambit-marble-fade"] },
+  { id: "cyber", name: "Киберпанк", price: 5000, color: "#ff00ff", category: "premium", maxSupply: 40, caseImage: "/assets/cases/cyber.png", skinIds: ["ak-neon-rider", "awp-neo-noir", "m4a4-neo-noir", "glock-vogue", "sport-vice", "butterfly-fade", "sport-pandoras-box"] },
+  { id: "fire", name: "Огненный", price: 7000, color: "#ff0000", category: "premium", maxSupply: 30, caseImage: "/assets/cases/fire.png", skinIds: ["ak-fire-serpent", "deagle-blaze", "awp-hyper-beast", "m4a1s-chanticos-fire", "m4a4-howl", "karambit-marble-fade"] },
+  { id: "dragon", name: "Дракон", price: 9999, color: "#00ff00", category: "premium", maxSupply: 10, caseImage: "/assets/cases/dragon.png", skinIds: ["awp-dragon-lore", "awp-gungnir", "awp-medusa", "m4a4-howl", "butterfly-fade", "sport-pandoras-box"] },
 ].map(({ skinIds, ...item }) => ({
   ...item,
   skins: skinIds.map(id => skinsById.get(id)),
 }));
 
-const ORIGINAL_QUESTIONS = [
+export const QUESTIONS = [
   { question: 'На какой карте находится локация Outside?', options: ['Mirage', 'Nuke', 'Inferno', 'Anubis'], correct: 1 },
   { question: 'На какой карте находится Banana?', options: ['Overpass', 'Dust II', 'Inferno', 'Ancient'], correct: 2 },
   { question: 'Как называется игровой движок Counter-Strike 2?', options: ['Unreal Engine', 'Source 2', 'Unity', 'Frostbite'], correct: 1 },
   { question: 'В каком году вышла Counter-Strike 2?', options: ['2021', '2022', '2024', '2023'], correct: 3 },
   { question: 'Сколько игроков в одной команде стандартного матча CS2?', options: ['4', '6', '5', '7'], correct: 2 },
+  { question: 'Какая карта известна двумя расположенными друг над другом плентами?', options: ['Inferno', 'Dust II', 'Mirage', 'Nuke'], correct: 3 },
+  { question: 'Что устанавливает команда T в режиме Bomb Defusal?', options: ['C4', 'Decoy', 'Smoke', 'Kit'], correct: 0 },
+  { question: 'Какой предмет ускоряет обезвреживание бомбы?', options: ['Бронежилет', 'Defuse Kit', 'Шлем', 'Тазер'], correct: 1 },
+  { question: 'Какая граната создаёт дымовую завесу?', options: ['Flashbang', 'HE', 'Smoke', 'Decoy'], correct: 2 },
+  { question: 'Какая граната ослепляет игроков?', options: ['Smoke', 'HE', 'Molotov', 'Flashbang'], correct: 3 },
+  { question: 'Какое из этих орудий — снайперская винтовка?', options: ['MAC-10', 'MP9', 'AWP', 'Nova'], correct: 2 },
+  { question: 'Сколько игроков в команде в режиме Wingman?', options: ['3', '4', '5', '2'], correct: 3 },
+  { question: 'Кто выиграл первый Major по CS2?', options: ['FaZe', 'NAVI', 'G2', 'Vitality'], correct: 1 },
+  { question: 'В каком году прошёл первый Major по CS2?', options: ['2022', '2023', '2025', '2024'], correct: 3 },
+  { question: 'Какая компания разработала Counter-Strike 2?', options: ['Valve', 'Riot Games', 'Ubisoft', 'Epic Games'], correct: 0 },
 ];
-
-const EXTRA_QUESTIONS = [
-  ["На какой карте есть Dust II callout «Long A»?",["Dust II","Nuke","Ancient","Office"],0],
-  ["На какой карте точку A называют A Ramp со стороны T?",["Office","Mirage","Italy","Nuke"],1],
-  ["На какой карте есть локация «Monster»?",["Vertigo","Inferno","Overpass","Anubis"],2],
-  ["На какой карте есть локация «Donut»?",["Mirage","Dust II","Inferno","Ancient"],3],
-  ["На какой карте есть локация «Palace» у точки A?",["Mirage","Nuke","Ancient","Vertigo"],0],
-  ["Какой режим связан со спасением заложников?",["Deathmatch","Hostage Rescue","Wingman","Arms Race"],1],
-  ["На какой из этих карт спасают заложников?",["Nuke","Mirage","Office","Inferno"],2],
-  ["Какая карта известна двумя расположенными друг над другом плентами?",["Inferno","Dust II","Mirage","Nuke"],3],
-  ["Что устанавливает команда T в режиме Bomb Defusal?",["C4","Decoy","Smoke","Kit"],0],
-  ["Какой предмет ускоряет обезвреживание бомбы?",["Бронежилет","Defuse Kit","Шлем","Тазер"],1],
-  ["Какая граната создаёт дымовую завесу?",["Flashbang","HE","Smoke","Decoy"],2],
-  ["Какая граната ослепляет игроков?",["Smoke","HE","Molotov","Flashbang"],3],
-  ["Какая граната имитирует звуки выстрелов?",["Decoy","Flashbang","HE","Incendiary"],0],
-  ["Как называется зажигательная граната стороны T?",["HE","Molotov","Flashbang","Smoke"],1],
-  ["Какое из этих орудий — снайперская винтовка?",["MAC-10","MP9","AWP","Nova"],2],
-  ["Какое из этих орудий — дробовик?",["P250","MP7","FAMAS","Nova"],3],
-  ["Какой пистолет стандартно доступен стороне T в начале матча?",["Glock-18","USP-S","P2000","Five-SeveN"],0],
-  ["Какая буква в USP-S указывает на модель с глушителем?",["P","S","U","V"],1],
-  ["Какое из этих орудий — пистолет-пулемёт?",["AWP","SCAR-20","MP9","Desert Eagle"],2],
-  ["Сколько игроков в команде в режиме Wingman?",["3","4","5","2"],3],
-  ["В каком городе прошёл первый Major по CS2?",["Копенгаген","Париж","Берлин","Стокгольм"],0],
-  ["Кто выиграл первый Major по CS2?",["FaZe","NAVI","G2","Vitality"],1],
-  ["Кто играл против NAVI в финале Major в Копенгагене в 2024 году?",["Spirit","MOUZ","FaZe","Cloud9"],2],
-  ["В каком году прошёл первый Major по CS2?",["2022","2023","2025","2024"],3],
-  ["Какая компания разработала Counter-Strike 2?",["Valve","Riot Games","Ubisoft","Epic Games"],0],
-].map(([question, options, correct]) => ({ question, options, correct }));
-
-export const QUESTIONS = [...ORIGINAL_QUESTIONS, ...EXTRA_QUESTIONS];
 
 export const INITIAL_ROOMS = [
   { id: 101, host: 'SnowFox', icon: '🦊', budget: 1200, caseId: 'snow', count: 3 },
