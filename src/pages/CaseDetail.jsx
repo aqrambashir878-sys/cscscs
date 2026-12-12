@@ -37,6 +37,7 @@ function stopAudio(run) {
   cancelAnimationFrame(run.volumeFrame);
   const { audio } = run;
   audio.onended = null;
+  audio.onloadedmetadata = null;
   audio.onerror = null;
   audio.onabort = null;
   audio.ontimeupdate = null;
@@ -72,7 +73,8 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
     function landWhenReady() {
       if (opening.current !== run || !run.audioReady || !run.skin || run.landing) return;
       run.landing = true;
-      const secondsLeft = dropCue(audio) - audio.currentTime;
+      // Предварительная прокрутка уже заняла часть звуковой дорожки.
+      const secondsLeft = (run.audioDuration ?? audio.duration) - audio.currentTime;
       const duration = !run.audioEnded && Number.isFinite(secondsLeft)
         ? Math.max(0.25, secondsLeft)
         : undefined;
@@ -88,6 +90,7 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       landWhenReady();
     }
 
+    audio.onloadedmetadata = () => { run.audioDuration = audio.duration; };
     audio.onended = endAudio;
     audio.onerror = endAudio;
     audio.onabort = endAudio;
@@ -138,7 +141,8 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       <h1 className="text-3xl font-black">{chosen.name}</h1>
     </section>
     <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
-      awaitingResult={Boolean(spin && !spin.skin)} duration={spin?.duration} sound={false}
+      awaitingResult={Boolean(spin && !spin.skin)} duration={spin?.duration} sound={false} lateBrake
+      coverResult={Boolean(spin?.visualEnded && !spin.audioEnded)}
       onComplete={finishVisual} />
     <div className="my-4 text-center">
       <button className="cta" onClick={start} disabled={pending || running}>
