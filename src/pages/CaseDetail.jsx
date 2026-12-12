@@ -8,6 +8,8 @@ import { fmt, rise } from '../utils/format';
 const CASE_SOUND = '/assets/sounds/case-open.mp3';
 const AUDIO_START_TIMEOUT = 5000;
 const DROP_TAIL_SECONDS = 1.55;
+// Основной удар в case-open.mp3 звучит примерно за 1,25 с до конца.
+const LANDING_TAIL_SECONDS = 1.25;
 const DROP_FADE_SECONDS = 0.22;
 const DROP_VOLUME = 0.42;
 
@@ -73,8 +75,8 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
     function landWhenReady() {
       if (opening.current !== run || !run.audioReady || !run.skin || run.landing) return;
       run.landing = true;
-      // Предварительная прокрутка уже заняла часть звуковой дорожки.
-      const secondsLeft = (run.audioDuration ?? audio.duration) - audio.currentTime;
+      const landingTime = (run.audioDuration ?? audio.duration) - LANDING_TAIL_SECONDS;
+      const secondsLeft = landingTime - audio.currentTime;
       const duration = !run.audioEnded && Number.isFinite(secondsLeft)
         ? Math.max(0.25, secondsLeft)
         : undefined;
@@ -142,7 +144,6 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
     </section>
     <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
       awaitingResult={Boolean(spin && !spin.skin)} duration={spin?.duration} sound={false} lateBrake
-      coverResult={Boolean(spin?.visualEnded && !spin.audioEnded)}
       onComplete={finishVisual} />
     <div className="my-4 text-center">
       <button className="cta" onClick={start} disabled={pending || running}>
