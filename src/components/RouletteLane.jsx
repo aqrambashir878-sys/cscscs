@@ -4,6 +4,7 @@ import SkinTile from './SkinTile';
 import useSound, { SOUNDS } from '../hooks/useSound';
 
 const STOP = 26;
+const FAST_STOP = 46;
 const STRIDE = 140;
 const DURATION = 3.2;
 
@@ -32,24 +33,25 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
   }, []);
 
   // Промежуточные плитки декоративные. Под указателем останавливается готовый результат.
-  const cells = Array.from({ length: 38 }, (_, index) =>
-    index === STOP && skin ? skin : pool[index % pool.length]);
+  const stop = lateBrake ? FAST_STOP : STOP;
+  const cells = Array.from({ length: stop + 12 }, (_, index) =>
+    index === stop && skin ? skin : pool[index % pool.length]);
 
   const preRoll = active && awaitingResult && !reduced;
-  const target = active && !awaitingResult ? width / 2 - (STOP * STRIDE + 65) : 0;
+  const target = active && !awaitingResult ? width / 2 - (stop * STRIDE + 65) : 0;
   const braking = lateBrake && active && !awaitingResult && !reduced;
   const landingFrames = useMemo(() => {
     if (!braking) return target;
     const start = position.current.key === resetKey ? position.current.x : 0;
     const distance = target - start;
     // Держим темп до финального отрезка, где лента резко тормозит.
-    return [null, start + distance * 0.8, target];
+    return [null, start + distance * 0.91, target];
   }, [braking, resetKey, target]);
 
   const movement = preRoll
-    ? { duration: pool.length / (lateBrake ? 4.5 : 8), repeat: Infinity, ease: 'linear' }
+    ? { duration: pool.length / 8, repeat: Infinity, ease: 'linear' }
     : braking
-      ? { duration, times: [0, 0.7, 1], ease: ['linear', [0.24, 0.42, 0.55, 1]] }
+      ? { duration, times: [0, 0.85, 1], ease: ['linear', [0.24, 0.42, 0.55, 1]] }
       : { duration: reduced ? 0 : duration, ease: [0.12, 0.7, 0.13, 1] };
 
   return <div className="min-w-0">
