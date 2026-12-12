@@ -7,13 +7,39 @@ import { fmt, rise } from '../utils/format';
 
 const CASE_SOUND = '/assets/sounds/case-open.mp3';
 const AUDIO_START_TIMEOUT = 5000;
+const DROP_TAIL_SECONDS = 1.55;
+const DROP_FADE_SECONDS = 0.22;
+const DROP_VOLUME = 0.42;
+
+function dropCue(audio) {
+  return Number.isFinite(audio.duration) ? Math.max(0, audio.duration - DROP_TAIL_SECONDS) : Infinity;
+}
+
+function softenDrop(run) {
+  const { audio } = run;
+  function adjustVolume() {
+    const elapsed = audio.currentTime - dropCue(audio);
+    const progress = Math.min(1, Math.max(0, elapsed / DROP_FADE_SECONDS));
+    audio.volume = 1 - (1 - DROP_VOLUME) * progress;
+  }
+
+  function tick() {
+    adjustVolume();
+    if (audio.volume > DROP_VOLUME) run.volumeFrame = requestAnimationFrame(tick);
+  }
+
+  audio.ontimeupdate = adjustVolume;
+  tick();
+}
 
 function stopAudio(run) {
   clearTimeout(run.startTimer);
+  cancelAnimationFrame(run.volumeFrame);
   const { audio } = run;
   audio.onended = null;
   audio.onerror = null;
   audio.onabort = null;
+  audio.ontimeupdate = null;
   audio.pause();
   audio.currentTime = 0;
 }
@@ -46,7 +72,7 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
     function landWhenReady() {
       if (opening.current !== run || !run.audioReady || !run.skin || run.landing) return;
       run.landing = true;
-      const secondsLeft = audio.duration - audio.currentTime;
+      const secondsLeft = dropCue(audio) - audio.currentTime;
       const duration = !run.audioEnded && Number.isFinite(secondsLeft)
         ? Math.max(0.25, secondsLeft)
         : undefined;
@@ -71,6 +97,7 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       if (opening.current !== run || run.audioEnded) return;
       clearTimeout(run.startTimer);
       run.audioReady = true;
+      softenDrop(run);
       landWhenReady();
     }, endAudio);
 
