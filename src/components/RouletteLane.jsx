@@ -7,7 +7,9 @@ const STOP = 26;
 const STRIDE = 140;
 const DURATION = 3.2;
 
-export default function RouletteLane({ skin, active, resetKey, pool, label, onComplete, sound = true }) {
+export default function RouletteLane({ skin, active, resetKey, pool, label, onComplete, sound = true,
+  awaitingResult = false, duration = DURATION,
+}) {
   const viewport = useRef(null);
   const [width, setWidth] = useState(0);
   const reduced = useReducedMotion();
@@ -32,13 +34,18 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
   const cells = Array.from({ length: 38 }, (_, index) =>
     index === STOP && skin ? skin : pool[index % pool.length]);
 
+  const preRoll = active && awaitingResult && !reduced;
+  const target = active && !awaitingResult ? width / 2 - (STOP * STRIDE + 65) : 0;
+
   return <div className="min-w-0">
     {label && <p className="caption mb-2">{label}</p>}
     <div ref={viewport} className="reel relative overflow-hidden rounded-xl border border-cyan-100/15 bg-[#081321]">
       <div aria-hidden className="absolute z-10 inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-cyan-200 shadow-ice" />
       <motion.div aria-hidden key={resetKey} initial={{ x: 0 }}
-        animate={{ x: active ? width / 2 - (STOP * STRIDE + 65) : 0 }}
-        transition={{ duration: reduced ? 0 : DURATION, ease: [.12, .7, .13, 1] }}
+        animate={{ x: preRoll ? [0, -pool.length * STRIDE] : target }}
+        transition={preRoll
+          ? { duration: pool.length / 8, repeat: Infinity, ease: 'linear' }
+          : { duration: reduced ? 0 : duration, ease: [.12, .7, .13, 1] }}
         onUpdate={({ x }) => {
           if (!active || reduced || !sound || typeof x !== 'number') return;
           const state = playback();
@@ -50,7 +57,7 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
         }}
         onAnimationComplete={() => {
           const state = playback();
-          if (!active || state.finished) return;
+          if (!active || awaitingResult || state.finished) return;
           state.finished = true;
           onComplete();
         }}

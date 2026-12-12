@@ -1,33 +1,107 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import CaseIllustration from '../components/CaseIllustration';
 import RouletteLane from '../components/RouletteLane';
 import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
-import useSound, { SOUNDS } from '../hooks/useSound';
+
+const CASE_SOUND = '/assets/sounds/case-open.mp3';
+const AUDIO_START_TIMEOUT = 5000;
+
+function stopAudio(run) {
+  clearTimeout(run.startTimer);
+  const { audio } = run;
+  audio.onended = null;
+  audio.onerror = null;
+  audio.onabort = null;
+  audio.pause();
+  audio.currentTime = 0;
+}
 
 export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
-  const playDrop = useSound(SOUNDS.drop);
+  const opening = useRef(null);
   const [spin, setSpin] = useState(null);
-  const [finished, setFinished] = useState(false);
   const [error, setError] = useState('');
+  const finished = Boolean(spin?.skin && spin.visualEnded && spin.audioEnded);
   const running = Boolean(spin && !finished);
   const totalWeight = chosen.skins.reduce((sum, skin) => sum + 1 / skin.chance, 0);
 
+  useEffect(() => () => {
+    const run = opening.current;
+    opening.current = null;
+    if (run) stopAudio(run);
+  }, []);
+
   async function start() {
-    if (pending || running) return;
+    const previous = opening.current;
+    if (pending || (previous && !(previous.audioEnded && previous.visualEnded))) return;
+    if (previous) stopAudio(previous);
+
+    const audio = new Audio(CASE_SOUND);
+    const run = { id: (previous?.id ?? 0) + 1, audio, audioReady: false, audioEnded: false, visualEnded: false };
+    opening.current = run;
     setError('');
+    setSpin({ id: run.id, audioEnded: false, visualEnded: false });
+
+    function landWhenReady() {
+      if (opening.current !== run || !run.audioReady || !run.skin || run.landing) return;
+      run.landing = true;
+      const secondsLeft = audio.duration - audio.currentTime;
+      const duration = !run.audioEnded && Number.isFinite(secondsLeft)
+        ? Math.max(0.25, secondsLeft)
+        : undefined;
+      setSpin(current => current?.id === run.id ? { ...current, skin: run.skin, duration } : current);
+    }
+
+    function endAudio() {
+      if (opening.current !== run || run.audioEnded) return;
+      run.audioEnded = true;
+      run.audioReady = true;
+      stopAudio(run);
+      setSpin(current => current?.id === run.id ? { ...current, audioEnded: true } : current);
+      landWhenReady();
+    }
+
+    audio.onended = endAudio;
+    audio.onerror = endAudio;
+    audio.onabort = endAudio;
+    run.startTimer = setTimeout(endAudio, AUDIO_START_TIMEOUT);
+    // Вызов play остаётся в обработчике клика, до ожидания сервера.
+    void audio.play().then(() => {
+      if (opening.current !== run || run.audioEnded) return;
+      clearTimeout(run.startTimer);
+      run.audioReady = true;
+      landWhenReady();
+    }, endAudio);
+
     try {
       const result = await onOpen(chosen.id);
-      if (!result) return;
-      setFinished(false);
-      setSpin(previous => ({ id: (previous?.id ?? 0) + 1, skin: result.skin }));
+      if (opening.current !== run) return;
+      if (!result) {
+        opening.current = null;
+        stopAudio(run);
+        setSpin(null);
+        return;
+      }
+      run.skin = result.skin;
+      landWhenReady();
       if (result.inventoryStale) {
         setError('Кейс открыт. Для обновления коллекции перезагрузите страницу.');
       }
     } catch (failure) {
+      if (opening.current !== run) return;
+      opening.current = null;
+      stopAudio(run);
+      setSpin(null);
       setError(failure.message?.replace(/\bBC\b/g, '₽') || 'Не удалось открыть кейс.');
     }
+  }
+
+  function finishVisual() {
+    const run = opening.current;
+    if (run?.id !== spin?.id || !run?.landing || run.visualEnded) return;
+    run.visualEnded = true;
+    setSpin(current => current?.id === run.id ? { ...current, visualEnded: true } : current);
   }
 
   return <motion.div {...rise}>
@@ -37,7 +111,8 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       <h1 className="text-3xl font-black">{chosen.name}</h1>
     </section>
     <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
-      onComplete={() => { setFinished(true); playDrop(); }} />
+      awaitingResult={Boolean(spin && !spin.skin)} duration={spin?.duration} sound={false}
+      onComplete={finishVisual} />
     <div className="my-4 text-center">
       <button className="cta" onClick={start} disabled={pending || running}>
         {pending ? 'Открываем кейс…' : running ? 'Прокрутка…' : `Открыть кейс (${fmt(chosen.price)} ₽)`}
