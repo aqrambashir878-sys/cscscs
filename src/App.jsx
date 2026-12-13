@@ -39,6 +39,10 @@ function readServerProfile(data) {
   return {
     id: account.id ?? name,
     name,
+    bestDropId: account.bestDropId ?? account.bestDrop?.id ?? null,
+    bestDrop: normalizeSkin(account.bestDrop),
+    favoriteCase: account.favoriteCase ?? null,
+    tradeUrl: account.tradeUrl ?? '',
     bc: toAmount(account.bc ?? account.balance ?? account.balance_bc),
     tokens: toAmount(account.tokens ?? account.token_balance),
     inventory: Array.isArray(account.inventory)
@@ -54,7 +58,7 @@ function newQuiz(date = dayKey()) {
   return { date, ids, answers: [], selected: null };
 }
 
-function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuelWin, onSell, onLogout }) {
+function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel, onDuelWin, onSell, onTradeUrlSaved, onSessionExpired, onLogout }) {
   const [page, setPage] = useState(() => window.location.hash === '#support' ? 'support' : 'home');
   const [depositOpen, setDepositOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
@@ -137,7 +141,8 @@ function AccountSite({ profile, balancePending, onOpenCase, onCreateDuel, onDuel
     quizzes: <QuizzesPage key="quizzes" quiz={quiz} onAnswer={saveAnswer}
       onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz} />,
     support: <SupportPage key="support" onHome={() => navigate('home')} />,
-    profile: <ProfilePage key="profile" profile={profile} pending={balancePending} onSell={onSell} />,
+    profile: <ProfilePage key="profile" profile={profile} token={token} pending={balancePending} onSell={onSell}
+      onTradeUrlSaved={onTradeUrlSaved} onSessionExpired={onSessionExpired} />,
   };
 
   return <>
@@ -353,8 +358,9 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen">
         <SnowBackdrop />
-        {profile ? <AccountSite profile={profile} balancePending={balancePending} onOpenCase={openServerCase}
-          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onSell={sellInventory} onLogout={logout} /> : <>
+        {profile ? <AccountSite profile={profile} token={token} balancePending={balancePending} onOpenCase={openServerCase}
+          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onSell={sellInventory} onSessionExpired={expireSession}
+          onTradeUrlSaved={tradeUrl => setProfile(current => current && { ...current, tradeUrl })} onLogout={logout} /> : <>
           <Header onLogin={!token ? () => setAuthOpen(true) : undefined} />
           <main className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">
             <AnimatePresence mode="wait">

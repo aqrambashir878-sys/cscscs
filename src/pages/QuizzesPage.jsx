@@ -4,6 +4,9 @@ import { CheckCircle2, Clock3 } from 'lucide-react';
 import { QUESTIONS } from '../data';
 import { dayKey, remainingTime, rise } from '../utils/format';
 
+const REWARD = 2;
+const REQUIRED_CORRECT = 4;
+
 export default function QuizzesPage({ quiz, onAnswer, onNext, onNewDay }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -23,7 +26,9 @@ export default function QuizzesPage({ quiz, onAnswer, onNext, onNewDay }) {
   const question = QUESTIONS[questionId];
   const selected = quiz.selected;
   const complete = progress === quiz.ids.length;
-  const score = quiz.answers.filter(Boolean).length + Number(!complete && selected === question.correct);
+  const correctAnswers = quiz.answers.filter(Boolean).length;
+  const score = correctAnswers + Number(!complete && selected === question.correct);
+  const reward = complete && quiz.ids.length === 5 && correctAnswers >= REQUIRED_CORRECT ? REWARD : 0;
 
   return <motion.div {...rise} className="max-w-3xl mx-auto">
     <section className="glass p-6 mb-5">
@@ -31,6 +36,7 @@ export default function QuizzesPage({ quiz, onAnswer, onNext, onNewDay }) {
       <p className="caption mt-4 flex items-center gap-2">
         <Clock3 size={17} /> Новые вопросы через <strong className="tabular-nums text-white">{remainingTime(deadline, now)}</strong>
       </p>
+      <p className="caption mt-3">{REWARD} деможетона за {REQUIRED_CORRECT} или 5 правильных ответов. Итог доступен после завершения опроса.</p>
       <progress className="mt-5 w-full accent-emerald-300" value={progress} max={quiz.ids.length} aria-label="Прогресс опроса" />
       <p className="caption mt-2">{progress} из {quiz.ids.length} · верных ответов: {score}</p>
     </section>
@@ -38,6 +44,9 @@ export default function QuizzesPage({ quiz, onAnswer, onNext, onNewDay }) {
       <CheckCircle2 size={42} className="mx-auto text-token" />
       <h2 className="mt-4 text-2xl font-black">Опрос завершён</h2>
       <p className="caption mt-2">Правильных ответов: {score} из {quiz.ids.length}.</p>
+      <p role="status" className="mt-3 font-semibold">
+        {reward ? reward + ' деможетона за опрос' : 'Награда за опрос не получена'}
+      </p>
     </section> : <motion.section key={questionId} {...rise} className="glass p-6">
       <p className="caption">Вопрос {progress + 1} из {quiz.ids.length}</p>
       <h2 className="font-bold text-xl mt-3 mb-5">{question.question}</h2>

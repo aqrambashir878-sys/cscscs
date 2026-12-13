@@ -5,14 +5,14 @@ import Modal from './Modal';
 import { dayKey } from '../utils/format';
 
 const prizes = [
-  { title: 'Промокод', label: 'Код', weight: 28, color: '#315f7d' },
-  { title: 'P250 · Sand Dune', label: 'P250', detail: '15 игровых баллов', weight: 23, color: '#39616c' },
-  { title: 'MP9 · Slide', label: 'MP9', detail: '20 игровых баллов', weight: 22, color: '#3d557b' },
-  { title: '50 игровых баллов', label: '+50', weight: 10, color: '#30636a' },
-  { title: '100 игровых баллов', label: '+100', weight: 4, color: '#4b4d79' },
-  { title: 'AK-47 · Redline', label: 'AK-47', detail: '100 игровых баллов', weight: 1, color: '#7f4d70' },
-  { title: 'AWP · Asiimov', label: 'AWP', detail: '100 игровых баллов', weight: 1, color: '#805465' },
-  { title: '10 Tokens', label: '10 T', weight: 11, color: '#346679' },
+  { title: 'Промокод', label: 'Код', weight: 39, color: '#315f7d' },
+  { title: 'Скин 10–20 ₽', label: 'Скин 10–20 ₽', weight: 26, color: '#39616c' },
+  { title: 'Скин 10–20 ₽', label: 'Скин 10–20 ₽', weight: 25, color: '#3d557b' },
+  { title: '50 игровых баллов', label: '+50', weight: 4.5, color: '#30636a' },
+  { title: '100 игровых баллов', label: '+100', weight: 0.3, color: '#4b4d79' },
+  { title: 'Скин 100 ₽', label: 'Скин 100 ₽', weight: 0.1, color: '#7f4d70' },
+  { title: 'Скин 100 ₽', label: 'Скин 100 ₽', weight: 0.1, color: '#805465' },
+  { title: '10 Tokens', label: '10 T', weight: 5, color: '#346679' },
 ];
 
 const slice = 360 / prizes.length;
@@ -81,7 +81,7 @@ export default function DailyBonusModal({ account, onClaim, onClose }) {
       <Gift size={27} className="text-amber-200" aria-hidden="true" />
       <h2 className="mt-4 text-2xl font-black">Ежедневный бонус</h2>
       <p className="caption mt-2">Бесплатное демоколесо. Призы отображаются здесь и не начисляются на аккаунт.</p>
-      <div className="relative mx-auto mt-8 aspect-square w-full max-w-[17rem]">
+      <div className="relative mx-auto mt-8 aspect-square w-full max-w-[27rem]">
         <ChevronDown size={30} className="absolute -top-4 left-1/2 z-10 -translate-x-1/2 text-amber-200 drop-shadow-md" aria-hidden="true" />
         <motion.div
           className="absolute inset-0 rounded-full border-4 border-cyan-100/35 shadow-ice"
@@ -90,7 +90,7 @@ export default function DailyBonusModal({ account, onClaim, onClose }) {
           onAnimationComplete={() => { if (claim) setRevealed(true); }}>
           {prizes.map(({ label }, index) => {
             const angle = ((index + 0.5) * slice - 90) * Math.PI / 180;
-            return <span key={label} className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-xs font-bold text-white"
+            return <span key={index} className="absolute w-[21%] -translate-x-1/2 -translate-y-1/2 text-center text-[10px] font-bold leading-tight text-white sm:text-xs"
               style={{ left: `${50 + 34 * Math.cos(angle)}%`, top: `${50 + 34 * Math.sin(angle)}%` }}>{label}</span>;
           })}
         </motion.div>
@@ -102,7 +102,7 @@ export default function DailyBonusModal({ account, onClaim, onClose }) {
           className="mt-5 rounded-xl border border-emerald-300/25 bg-emerald-300/10 p-4 text-center text-emerald-100">
           <p>Ваш демоприз</p>
           <strong>{prize.title}</strong>
-          {(claim.code || prize.detail) && <p className="caption mt-1">{claim.code ?? prize.detail}</p>}
+          {claim.code && <p className="caption mt-1">{claim.code}</p>}
         </motion.div>
       )}
       {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}

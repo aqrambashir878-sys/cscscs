@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, token, signal, allowNoContent = false } = {}) {
+async function request(path, { method = 'GET', body, token, signal, allowNoContent = false, allowArray = false } = {}) {
   const headers = { Accept: 'application/json' };
   if (body) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -41,7 +41,7 @@ async function request(path, { method = 'GET', body, token, signal, allowNoConte
       response.status,
     );
   }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+  if (!data || typeof data !== 'object' || (!allowArray && Array.isArray(data))) {
     throw new ApiError('Сервер вернул ответ в неожиданном формате.');
   }
   return data;
@@ -131,4 +131,21 @@ export function sellSkin(token, inventoryId) {
 
 export function sellAllSkins(token) {
   return sellInventory('inventory/sell-all', token);
+}
+
+export async function getHistory(token, signal = AbortSignal.timeout(15000)) {
+  const data = await request('profile/history', { token, signal, allowArray: true });
+  const history = Array.isArray(data) ? data : data.history ?? data.items;
+  if (!Array.isArray(history)) throw new ApiError('Сервер не вернул историю дропов.');
+  return history;
+}
+
+export function saveTradeUrl(token, url) {
+  return request('profile/trade-url', {
+    method: 'POST',
+    token,
+    body: { tradeUrl: url },
+    signal: AbortSignal.timeout(15000),
+    allowNoContent: true,
+  });
 }
