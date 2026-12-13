@@ -43,13 +43,38 @@ export function useSoundUnlock() {
   }, []);
 }
 
-export default function useSound(url) {
+export default function useSound(url, { clone = false, volume = 0.3 } = {}) {
   return useCallback(() => {
     if (!activated) return;
     const track = getTrack(url);
     if (track.error) return;
-    track.muted = false;
-    track.currentTime = 0;
-    void track.play().catch(() => {});
-  }, [url]);
+    function playTrack() {
+      track.muted = false;
+      track.volume = volume;
+      track.currentTime = 0;
+      void track.play().catch(() => {});
+    }
+
+    if (!clone) {
+      playTrack();
+      return () => track.pause();
+    }
+
+    const voice = track.cloneNode();
+    voice.muted = false;
+    voice.volume = volume;
+    let stopped = false;
+    let usingOriginal = false;
+    void voice.play().catch(() => {
+      if (stopped || track.error) return;
+      usingOriginal = true;
+      playTrack();
+    });
+
+    return () => {
+      stopped = true;
+      voice.pause();
+      if (usingOriginal) track.pause();
+    };
+  }, [url, clone, volume]);
 }

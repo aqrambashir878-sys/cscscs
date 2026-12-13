@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import SkinTile from './SkinTile';
 import useSound, { SOUNDS } from '../hooks/useSound';
@@ -7,19 +7,29 @@ const STOP = 26;
 const FAST_STOP = 46;
 const STRIDE = 140;
 const DURATION = 3.2;
+const MIN_TICK_INTERVAL_MS = 30;
 
 export default function RouletteLane({ skin, active, resetKey, pool, label, onComplete, sound = true,
-  awaitingResult = false, duration = DURATION, lateBrake = false,
+  awaitingResult = false, duration = DURATION, lateBrake = false, dropSound = false,
 }) {
   const viewport = useRef(null);
   const [width, setWidth] = useState(0);
   const reduced = useReducedMotion();
-  const playTick = useSound(SOUNDS.tick);
+  const playTick = useSound(SOUNDS.tick, { clone: true, volume: 0.5 });
+  const playDrop = useSound(SOUNDS.drop, { volume: 1 });
+  const stopTick = useRef(null);
+  const stopDrop = useRef(null);
+  useEffect(() => () => {
+    stopTick.current?.();
+    stopTick.current = null;
+    stopDrop.current?.();
+    stopDrop.current = null;
+  }, [resetKey]);
   const position = useRef({ key: resetKey, x: 0 });
-  const progress = useRef({ key: resetKey, step: 0, finished: false });
+  const progress = useRef({ key: resetKey, step: 0, lastTickAt: -Infinity, finished: false });
 
   function playback() {
-    if (progress.current.key !== resetKey) progress.current = { key: resetKey, step: 0, finished: false };
+    if (progress.current.key !== resetKey) progress.current = { key: resetKey, step: 0, lastTickAt: -Infinity, finished: false };
     return progress.current;
   }
 
@@ -68,15 +78,21 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
           if (!active || reduced || !sound) return;
           const state = playback();
           const step = Math.floor(Math.abs(x) / STRIDE);
-          if (!state.finished && step > state.step) {
-            state.step = step;
-            playTick();
-          }
+          if (state.finished || step === state.step) return;
+          state.step = step;
+          const now = performance.now();
+          if (now - state.lastTickAt < MIN_TICK_INTERVAL_MS) return;
+          state.lastTickAt = now;
+          stopTick.current?.();
+          stopTick.current = playTick();
         }}
         onAnimationComplete={() => {
           const state = playback();
           if (!active || awaitingResult || state.finished) return;
           state.finished = true;
+          stopTick.current?.();
+          stopTick.current = null;
+          if (sound && dropSound) stopDrop.current = playDrop();
           onComplete();
         }}
         className="py-3 flex gap-[10px]">

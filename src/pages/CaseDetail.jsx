@@ -5,135 +5,49 @@ import RouletteLane from '../components/RouletteLane';
 import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
 
-const CASE_SOUND = '/assets/sounds/case-open.mp3';
-const AUDIO_START_TIMEOUT = 5000;
-const DROP_TAIL_SECONDS = 1.55;
-// Основной удар в case-open.mp3 звучит примерно за 1,25 с до конца.
-const LANDING_TAIL_SECONDS = 1.25;
-const DROP_FADE_SECONDS = 0.22;
-const DROP_VOLUME = 0.42;
-
-function dropCue(audio) {
-  return Number.isFinite(audio.duration) ? Math.max(0, audio.duration - DROP_TAIL_SECONDS) : Infinity;
-}
-
-function softenDrop(run) {
-  const { audio } = run;
-  function adjustVolume() {
-    const elapsed = audio.currentTime - dropCue(audio);
-    const progress = Math.min(1, Math.max(0, elapsed / DROP_FADE_SECONDS));
-    audio.volume = 1 - (1 - DROP_VOLUME) * progress;
-  }
-
-  function tick() {
-    adjustVolume();
-    if (audio.volume > DROP_VOLUME) run.volumeFrame = requestAnimationFrame(tick);
-  }
-
-  audio.ontimeupdate = adjustVolume;
-  tick();
-}
-
-function stopAudio(run) {
-  clearTimeout(run.startTimer);
-  cancelAnimationFrame(run.volumeFrame);
-  const { audio } = run;
-  audio.onended = null;
-  audio.onloadedmetadata = null;
-  audio.onerror = null;
-  audio.onabort = null;
-  audio.ontimeupdate = null;
-  audio.pause();
-  audio.currentTime = 0;
-}
+const CASE_SPIN_SECONDS = 6;
 
 export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
   const opening = useRef(null);
+  const sequence = useRef(0);
   const [spin, setSpin] = useState(null);
   const [error, setError] = useState('');
-  const finished = Boolean(spin?.skin && spin.visualEnded && spin.audioEnded);
+  const finished = Boolean(spin?.finished);
   const running = Boolean(spin && !finished);
   const totalWeight = chosen.skins.reduce((sum, skin) => sum + 1 / skin.chance, 0);
 
-  useEffect(() => () => {
-    const run = opening.current;
-    opening.current = null;
-    if (run) stopAudio(run);
-  }, []);
+  useEffect(() => () => { opening.current = null; }, []);
 
   async function start() {
-    const previous = opening.current;
-    if (pending || (previous && !(previous.audioEnded && previous.visualEnded))) return;
-    if (previous) stopAudio(previous);
-
-    const audio = new Audio(CASE_SOUND);
-    const run = { id: (previous?.id ?? 0) + 1, audio, audioReady: false, audioEnded: false, visualEnded: false };
-    opening.current = run;
+    if (pending || opening.current !== null) return;
+    const id = ++sequence.current;
+    opening.current = id;
     setError('');
-    setSpin({ id: run.id, audioEnded: false, visualEnded: false });
-
-    function landWhenReady() {
-      if (opening.current !== run || !run.audioReady || !run.skin || run.landing) return;
-      run.landing = true;
-      const landingTime = (run.audioDuration ?? audio.duration) - LANDING_TAIL_SECONDS;
-      const secondsLeft = landingTime - audio.currentTime;
-      const duration = !run.audioEnded && Number.isFinite(secondsLeft)
-        ? Math.max(0.25, secondsLeft)
-        : undefined;
-      setSpin(current => current?.id === run.id ? { ...current, skin: run.skin, duration } : current);
-    }
-
-    function endAudio() {
-      if (opening.current !== run || run.audioEnded) return;
-      run.audioEnded = true;
-      run.audioReady = true;
-      stopAudio(run);
-      setSpin(current => current?.id === run.id ? { ...current, audioEnded: true } : current);
-      landWhenReady();
-    }
-
-    audio.onloadedmetadata = () => { run.audioDuration = audio.duration; };
-    audio.onended = endAudio;
-    audio.onerror = endAudio;
-    audio.onabort = endAudio;
-    run.startTimer = setTimeout(endAudio, AUDIO_START_TIMEOUT);
-    // Вызов play остаётся в обработчике клика, до ожидания сервера.
-    void audio.play().then(() => {
-      if (opening.current !== run || run.audioEnded) return;
-      clearTimeout(run.startTimer);
-      run.audioReady = true;
-      softenDrop(run);
-      landWhenReady();
-    }, endAudio);
-
+    setSpin({ id, skin: null, finished: false });
     try {
       const result = await onOpen(chosen.id);
-      if (opening.current !== run) return;
+      if (opening.current !== id) return;
       if (!result) {
         opening.current = null;
-        stopAudio(run);
         setSpin(null);
         return;
       }
-      run.skin = result.skin;
-      landWhenReady();
+      setSpin({ id, skin: result.skin, finished: false });
       if (result.inventoryStale) {
         setError('Кейс открыт. Для обновления коллекции перезагрузите страницу.');
       }
     } catch (failure) {
-      if (opening.current !== run) return;
+      if (opening.current !== id) return;
       opening.current = null;
-      stopAudio(run);
       setSpin(null);
       setError(failure.message?.replace(/\bBC\b/g, '₽') || 'Не удалось открыть кейс.');
     }
   }
 
   function finishVisual() {
-    const run = opening.current;
-    if (run?.id !== spin?.id || !run?.landing || run.visualEnded) return;
-    run.visualEnded = true;
-    setSpin(current => current?.id === run.id ? { ...current, visualEnded: true } : current);
+    if (!spin?.skin || opening.current !== spin.id) return;
+    opening.current = null;
+    setSpin(current => current?.id === spin.id ? { ...current, finished: true } : current);
   }
 
   return <motion.div {...rise}>
@@ -143,7 +57,7 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       <h1 className="text-3xl font-black">{chosen.name}</h1>
     </section>
     <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
-      awaitingResult={Boolean(spin && !spin.skin)} duration={spin?.duration} sound={false} lateBrake
+      awaitingResult={Boolean(spin && !spin.skin)} duration={CASE_SPIN_SECONDS} lateBrake dropSound
       onComplete={finishVisual} />
     <div className="my-4 text-center">
       <button className="cta" onClick={start} disabled={pending || running}>
