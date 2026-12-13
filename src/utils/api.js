@@ -159,3 +159,9 @@ export function claimQuizReward(token, tokens) {
     allowNoContent: true,
   });
 }
+
+export async function getRecentDrops(signal = AbortSignal.timeout(15000)) {
+  const drops = await request('drops/recent', { signal, allowArray: true });
+  if (!Array.isArray(drops)) throw new ApiError('Сервер не вернул список дропов.');
+  return drops;
+}

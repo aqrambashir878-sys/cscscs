@@ -1,29 +1,84 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { Pause, Play, Radio } from 'lucide-react';
-import useLiveDrops from '../hooks/useLiveDrops';
 import { RARITIES } from '../data';
+import { getRecentDrops } from '../utils/api';
+
+const REFRESH_MS = 18000;
 
 export default function LiveDrops() {
   const [paused, setPaused] = useState(false);
-  const drops = useLiveDrops(paused);
-  return <section className="drops-bar relative z-10" aria-label="Симуляция дропов">
-    <div className="flex items-center gap-3 max-w-7xl mx-auto px-4">
-      <span className="shrink-0 flex items-center gap-2 text-xs font-bold text-cyan-100">
-        <Radio size={16} /> Демо-дропы
-      </span>
-      <div className="min-w-0 flex-1 overflow-hidden">
-        <div className="drops-track" style={{ animationPlayState: paused ? 'paused' : 'running' }}>
-          {[false, true].map(copy => <ul className="flex shrink-0" key={String(copy)} aria-hidden={copy || undefined}>
-            {drops.map(({ id, name, skin }) => <li className="drop-item" key={id}
-              style={{ borderColor: RARITIES[skin.rarity].color + '55' }}>
-              <span className="text-slate-400">{name}</span>
-              <span style={{ color: RARITIES[skin.rarity].color }}>{skin.gun} · {skin.name}</span>
-            </li>)}
-          </ul>)}
-        </div>
+  const [drops, setDrops] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const animated = (drops?.length ?? 0) >= 5 && !reducedMotion;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let pending = false;
+
+    async function refresh() {
+      if (pending) return;
+      pending = true;
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+        const recent = await getRecentDrops(signal);
+        if (!controller.signal.aborted) {
+          setDrops(recent);
+          setFailed(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        pending = false;
+      }
+    }
+
+    void refresh();
+    const timer = setInterval(refresh, REFRESH_MS);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, []);
+
+  let message = '';
+  if (drops === null) message = failed ? 'Не удалось загрузить ленту. Попробуем ещё раз.' : 'Загружаем дропы…';
+  else if (!drops.length) message = 'Пока нет дропов. Стань первым!';
+
+  return (
+    <section className="drops-bar relative z-10" aria-label="Последние дропы">
+      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4">
+        <span className="flex shrink-0 items-center gap-2 text-xs font-bold text-cyan-100">
+          <Radio size={16} aria-hidden="true" /> Последние дропы
+        </span>
+        {message ? <p className="caption min-w-0" role="status">{message}</p> : (
+          <div className={`min-w-0 flex-1 ${animated ? 'overflow-hidden' : 'overflow-x-auto'}`}>
+            <div className={animated ? 'drops-track' : 'flex w-max'}
+              style={animated ? { animationPlayState: paused ? 'paused' : 'running' } : undefined}>
+              {(animated ? [false, true] : [false]).map(copy => (
+                <ul className="flex shrink-0" key={String(copy)} aria-hidden={copy || undefined}>
+                  {drops.map(({ id, user, skin }) => {
+                    const color = RARITIES[skin.rarity]?.color ?? RARITIES.consumer.color;
+                    return (
+                      <li className="drop-item" key={id} style={{ borderColor: color + '55' }}>
+                        <span className="text-slate-400">{user.username} выбил{' '}</span>
+                        <span style={{ color }}>{skin.gun} | {skin.name}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ))}
+            </div>
+          </div>
+        )}
+        {animated && (
+          <button type="button" className="icon-button shrink-0" aria-label={paused ? 'Запустить ленту' : 'Остановить ленту'}
+            onClick={() => setPaused(value => !value)}>
+            {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+          </button>
+        )}
       </div>
-      <button className="icon-button shrink-0" aria-label={paused ? 'Запустить ленту' : 'Остановить ленту'}
-        onClick={() => setPaused(value => !value)}>{paused ? <Play size={16} /> : <Pause size={16} />}</button>
-    </div>
-  </section>;
+    </section>
+  );
 }
