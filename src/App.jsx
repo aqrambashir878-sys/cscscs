@@ -58,7 +58,7 @@ function newQuiz(date = dayKey()) {
   return { date, ids, answers: [], selected: null };
 }
 
-function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel, onDuelWin, onSell, onTradeUrlSaved, onSessionExpired, onLogout }) {
+function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel, onDuelWin, onSell, onRewardClaimed, onTradeUrlSaved, onSessionExpired, onLogout }) {
   const [page, setPage] = useState(() => window.location.hash === '#support' ? 'support' : 'home');
   const [depositOpen, setDepositOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
@@ -67,6 +67,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   const [favorites, setFavorites] = useState([]);
   const [level, setLevel] = useState(1);
   const [quiz, setQuiz] = useState(newQuiz);
+  const quizClaims = useRef(new Map());
   const reducedMotion = useReducedMotion();
 
   function scrollTop() {
@@ -139,7 +140,8 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
       pending={balancePending} onMatch={openMatch} onCreateDuel={onCreateDuel} onDuelWin={syncWinningDuel} />,
     upgrades: <UpgradesPage key="upgrades" level={level} setLevel={setLevel} />,
     quizzes: <QuizzesPage key="quizzes" quiz={quiz} onAnswer={saveAnswer}
-      onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz} />,
+      onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz}
+      accountId={profile.id} claims={quizClaims} onRewardClaimed={onRewardClaimed} onSessionExpired={onSessionExpired} />,
     support: <SupportPage key="support" onHome={() => navigate('home')} />,
     profile: <ProfilePage key="profile" profile={profile} token={token} pending={balancePending} onSell={onSell}
       onTradeUrlSaved={onTradeUrlSaved} onSessionExpired={onSessionExpired} />,
@@ -347,6 +349,11 @@ export default function App() {
     }
   }
 
+  const updateQuizTokens = useCallback(total => {
+    const tokens = toAmount(total);
+    if (tokens != null) setProfile(current => current && { ...current, tokens });
+  }, []);
+
   function logout() {
     removeToken();
     window.location.reload();
@@ -359,7 +366,7 @@ export default function App() {
       <div className="relative min-h-screen">
         <SnowBackdrop />
         {profile ? <AccountSite profile={profile} token={token} balancePending={balancePending} onOpenCase={openServerCase}
-          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onSell={sellInventory} onSessionExpired={expireSession}
+          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onSell={sellInventory} onRewardClaimed={updateQuizTokens} onSessionExpired={expireSession}
           onTradeUrlSaved={tradeUrl => setProfile(current => current && { ...current, tradeUrl })} onLogout={logout} /> : <>
           <Header onLogin={!token ? () => setAuthOpen(true) : undefined} />
           <main className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">

@@ -149,3 +149,13 @@ export function saveTradeUrl(token, url) {
     allowNoContent: true,
   });
 }
+
+export function claimQuizReward(token, tokens) {
+  return request('quizzes/reward', {
+    method: 'POST',
+    token,
+    body: { tokens },
+    signal: AbortSignal.timeout(15000),
+    allowNoContent: true,
+  });
+}
