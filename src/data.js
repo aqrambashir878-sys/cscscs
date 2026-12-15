@@ -1,11 +1,13 @@
 export const CATEGORIES = {
+  budget: 'Бюджетный сегмент',
+  mid: 'Средний сегмент',
+  high: 'Высокий сегмент',
+  vip: 'VIP и Хайроллер-сегмент',
   winter: 'Зимние',
   knife: 'Ножевые',
   exclusive: 'Эксклюзивные',
-  budget: 'Бюджетные',
   premium: 'Премиум',
 };
-
 export const RARITIES = {
   consumer: { label: "Ширпотреб", color: "#b0c3d9" },
   industrial: { label: "Промышленное", color: "#5e98d9" },
@@ -73,6 +75,33 @@ export const SKINS = [
 const skinsById = new Map(SKINS.map(skin => [skin.id, skin]));
 
 export const CASES = [
+  // Бюджетный сегмент
+  { id: "eco-spin", name: "Эко-спин", price: 15, color: "#a5b1c2", category: "budget", maxSupply: 2000, caseImage: "/assets/cases/default.png", skinIds: ["p250-sand-dune", "p90-sand-spray", "glock-high-beam", "mp9-slide", "usp-ticket"] }, // TODO: наполнить
+  { id: "pistol-bank", name: "Пистолетный банк", price: 35, color: "#5e98d9", category: "budget", maxSupply: 1800, caseImage: "/assets/cases/default.png", skinIds: ["p250-sand-dune", "glock-high-beam", "p90-sand-spray", "mp9-slide", "usp-ticket", "glock-water"] }, // TODO: наполнить
+  { id: "lucky-deagle", name: "Счастливый дигл", price: 59, color: "#8847ff", category: "budget", maxSupply: 1500, caseImage: "/assets/cases/default.png", skinIds: ["p250-sand-dune", "usp-ticket", "glock-water", "mac-disco", "deagle-code-red"] }, // TODO: наполнить
+  { id: "lucky-shot", name: "Фартовый прострел", price: 99, color: "#4b69ff", category: "budget", maxSupply: 1300, caseImage: "/assets/cases/default.png", skinIds: ["p250-sand-dune", "usp-ticket", "glock-water", "mac-disco", "ak-slate", "awp-worm-god"] }, // TODO: наполнить
+
+  // Средний сегмент
+  { id: "lucky-one-tap", name: "Лаки Ван-Тап", price: 149, color: "#55ffac", category: "mid", maxSupply: 1000, caseImage: "/assets/cases/default.png", skinIds: ["usp-ticket", "glock-water", "mac-disco", "ak-slate", "glock-vogue", "mp9-starlight"] }, // TODO: наполнить
+  { id: "mid-risk", name: "Риск на миду", price: 249, color: "#f7d17c", category: "mid", maxSupply: 800, caseImage: "/assets/cases/default.png", skinIds: ["glock-water", "mac-disco", "ak-redline", "m4-decimator", "mp9-starlight", "awp-worm-god"] }, // TODO: наполнить
+  { id: "smoke-jackpot", name: "Джекпот в дыму", price: 399, color: "#ff904e", category: "mid", maxSupply: 700, caseImage: "/assets/cases/default.png", skinIds: ["mac-disco", "ak-redline", "m4-decimator", "usp-printstream", "awp-neo-noir", "m4a4-desolate-space"] }, // TODO: наполнить
+  { id: "force-buy", name: "Форс-бай на последние", price: 599, color: "#b67aff", category: "mid", maxSupply: 600, caseImage: "/assets/cases/default.png", skinIds: ["ak-redline", "m4-decimator", "awp-asiimov", "ak-asiimov", "deagle-code-red", "usp-printstream"] }, // TODO: наполнить
+  { id: "full-buy", name: "Фулл-бай", price: 899, color: "#8de8ff", category: "mid", maxSupply: 500, caseImage: "/assets/cases/default.png", skinIds: ["awp-asiimov", "ak-asiimov", "m4a1s-chanticos-fire", "ak-vulcan", "m4a4-the-emperor", "m4a1s-hyper-beast"] }, // TODO: наполнить
+
+  // Высокий сегмент
+  { id: "clutch-bet", name: "Ставка на клач", price: 1490, color: "#d32ce6", category: "high", maxSupply: 300, caseImage: "/assets/cases/default.png", skinIds: ["ak-vulcan", "m4a1s-hyper-beast", "ak-neon-rider", "usp-kill-confirmed", "deagle-blaze", "ak-bloodsport"] }, // TODO: наполнить
+  { id: "all-in-b", name: "Олл-ин на Б", price: 2490, color: "#eb4b4b", category: "high", maxSupply: 200, caseImage: "/assets/cases/default.png", skinIds: ["m4a1s-blue-phosphor", "ak-bloodsport", "glock-fade", "ak-inheritance", "m4a4-howl", "m4a1s-printstream"] }, // TODO: наполнить
+  { id: "gabe-case", name: "Кейс Гейба", price: 3990, color: "#e4ae39", category: "high", maxSupply: 100, caseImage: "/assets/cases/default.png", skinIds: ["ak-inheritance", "ak-aquamarine", "m4a4-howl", "m4a1s-printstream", "awp-lightning", "awp-medusa"] }, // TODO: наполнить
+  { id: "secret-kush", name: "Тайный куш", price: 5990, color: "#ffd700", category: "high", maxSupply: 80, caseImage: "/assets/cases/default.png", skinIds: ["m4a4-howl", "awp-lightning", "ak-fire-serpent", "awp-gungnir", "awp-dragon-lore", "bayonet-doppler"] }, // TODO: наполнить
+
+  // VIP и Хайроллер-сегмент
+  { id: "overtime-jackpot", name: "Овертайм Джекпот", price: 9990, color: "#ff00ff", category: "vip", maxSupply: 50, caseImage: "/assets/cases/default.png", skinIds: ["awp-dragon-lore", "awp-gungnir", "awp-medusa", "m4a4-howl", "m9-tiger-tooth", "sport-vice"] }, // TODO: наполнить
+  { id: "knife-bank", name: "Ножевой банк", price: 14900, color: "#ffd700", category: "vip", maxSupply: 30, caseImage: "/assets/cases/default.png", skinIds: ["bayonet-doppler", "m9-tiger-tooth", "driver-king-snake", "sport-vice", "butterfly-fade", "karambit-marble-fade"] }, // TODO: наполнить
+  { id: "major-lodge", name: "Ложа Мейджора (VIP)", price: 24900, color: "#00ff88", category: "vip", maxSupply: 20, caseImage: "/assets/cases/default.png", skinIds: ["m9-tiger-tooth", "driver-king-snake", "sport-vice", "butterfly-fade", "karambit-marble-fade", "sport-pandoras-box"] }, // TODO: наполнить
+  { id: "cobblestone-gold", name: "Золото Кобблстоуна", price: 49900, color: "#e4ae39", category: "vip", maxSupply: 10, caseImage: "/assets/cases/default.png", skinIds: ["sport-vice", "butterfly-fade", "karambit-marble-fade", "sport-pandoras-box", "awp-dragon-lore", "m4a4-howl"] }, // TODO: наполнить
+  { id: "dragon-lore-fortune", name: "Драгон Лор Фортуна", price: 99900, color: "#ff4500", category: "vip", maxSupply: 5, caseImage: "/assets/cases/default.png", skinIds: ["awp-dragon-lore", "awp-gungnir", "m4a4-howl", "butterfly-fade", "karambit-marble-fade", "sport-pandoras-box"] }, // TODO: наполнить
+
+  // Старые кейсы (оставляем)
   { id: "starter", name: "Стартовый", price: 99, color: "#a5b1c2", category: "budget", maxSupply: 1000, caseImage: "/assets/cases/starter.png", skinIds: ["p250-sand-dune", "glock-high-beam", "p90-sand-spray", "mp9-slide", "usp-ticket"] },
   { id: "snow", name: "Ледяной Разлом", price: 250, color: "#8de8ff", category: "winter", maxSupply: 120, caseImage: "/assets/cases/snowstorm.png", skinIds: ["p250-sand-dune", "usp-ticket", "glock-water", "ak-redline", "awp-asiimov", "bayonet-doppler", "deagle-printstream"] },
   { id: "frost", name: "Аномалия", price: 500, color: "#90acff", category: "winter", maxSupply: 140, caseImage: "/assets/cases/anomaly.png", skinIds: ["mp9-slide", "mac-disco", "ak-redline", "m4-decimator", "awp-asiimov", "ak-asiimov", "ak-case-hardened", "m4a4-desolate-space", "karambit-marble-fade"] },

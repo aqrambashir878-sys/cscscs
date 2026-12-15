@@ -1,80 +1,46 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 export const SOUNDS = {
   tick: '/assets/sounds/tick.mp3',
   drop: '/assets/sounds/drop.mp3',
-  win: '/assets/sounds/fanfare.mp3',
 };
 
-const tracks = new Map();
-let activated = false;
+export default function useSound(src, { clone = false, volume = 1 } = {}) {
+  const baseRef = useRef(null);
+  const stopsRef = useRef(new Set());
 
-function getTrack(url) {
-  if (!tracks.has(url)) {
-    const track = new Audio(url);
-    track.volume = 0.3;
-    tracks.set(url, track);
-  }
-  return tracks.get(url);
-}
-
-export function useSoundUnlock() {
   useEffect(() => {
-    if (activated) return;
-
-    function unlock() {
-      if (activated) return;
-      activated = true;
-      for (const url of Object.values(SOUNDS)) {
-        const track = getTrack(url);
-        track.muted = true;
-        track.play().then(() => {
-          if (track.muted) track.pause();
-        }).catch(() => {});
-      }
-    }
-
-    window.addEventListener('pointerup', unlock, { capture: true, once: true });
-    window.addEventListener('keydown', unlock, { capture: true, once: true });
+    if (!src) return;
+    const audio = new Audio(src);
+    audio.preload = 'auto';
+    audio.volume = volume;
+    baseRef.current = audio;
     return () => {
-      window.removeEventListener('pointerup', unlock, true);
-      window.removeEventListener('keydown', unlock, true);
+      stopsRef.current.forEach(stop => stop());
+      stopsRef.current.clear();
+      baseRef.current = null;
     };
-  }, []);
-}
+  }, [src, volume]);
 
-export default function useSound(url, { clone = false, volume = 0.3 } = {}) {
   return useCallback(() => {
-    if (!activated) return;
-    const track = getTrack(url);
-    if (track.error) return;
-    function playTrack() {
-      track.muted = false;
-      track.volume = volume;
-      track.currentTime = 0;
-      void track.play().catch(() => {});
+    if (!src) return () => {};
+    let audio;
+    try {
+      audio = clone
+        ? (baseRef.current ? baseRef.current.cloneNode() : new Audio(src))
+        : (baseRef.current || new Audio(src));
+      audio.volume = volume;
+      audio.currentTime = 0;
+      const p = audio.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch {
+      return () => {};
     }
-
-    if (!clone) {
-      playTrack();
-      return () => track.pause();
-    }
-
-    const voice = track.cloneNode();
-    voice.muted = false;
-    voice.volume = volume;
-    let stopped = false;
-    let usingOriginal = false;
-    void voice.play().catch(() => {
-      if (stopped || track.error) return;
-      usingOriginal = true;
-      playTrack();
-    });
-
-    return () => {
-      stopped = true;
-      voice.pause();
-      if (usingOriginal) track.pause();
+    const stop = () => {
+      try { audio.pause(); audio.currentTime = 0; } catch {}
+      stopsRef.current.delete(stop);
     };
-  }, [url, clone, volume]);
+    stopsRef.current.add(stop);
+    return stop;
+  }, [src, clone, volume]);
 }
