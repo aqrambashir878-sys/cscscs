@@ -131,7 +131,15 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   }
 
   const screens = {
-    home: <HomePage key="home" cardProps={cardProps} onNavigate={navigate} />,
+   home: <HomePage
+  key="home"
+  cardProps={cardProps}
+  onNavigate={navigate}
+  onCase={openCase}
+  event={profile.event}
+  onJoin={...}
+  onClaim={...}
+/>,
     cases: selectedCase
       ? <CaseDetail key={selectedCase.id} chosen={selectedCase} pending={balancePending}
           onBack={() => setSelectedCase(null)} onOpen={onOpenCase} />
