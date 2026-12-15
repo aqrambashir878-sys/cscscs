@@ -1,47 +1,82 @@
-import { Heart } from 'lucide-react';
+import { useState } from 'react';
+import { Heart, ImageIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CATEGORIES } from '../data';
-import CaseIllustration from './CaseIllustration';
 import { fmt } from '../utils/format';
+
+function CaseArtwork({ caseData }) {
+  const [failed, setFailed] = useState(false);
+  const src = caseData.caseImage;
+
+  if (!src || failed) {
+    return (
+      <div className="my-5 flex h-36 items-center justify-center gap-2 text-sm text-slate-300 sm:h-40">
+        <ImageIcon size={17} aria-hidden="true" />
+        Арт в подготовке
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="mx-auto my-3 h-36 w-full object-contain object-center sm:h-40"
+    />
+  );
+}
 
 export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, opened = 0 }) {
   const remaining = Math.max(0, caseData.maxSupply - opened);
-  return <motion.article
-    style={{ '--case-color': caseData.color }}
-    whileHover={{ y: -4 }}
-    className="group relative isolate flex h-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/[0.045] p-6 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-7"
-  >
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 opacity-20 transition-opacity duration-300 group-hover:opacity-35"
-      style={{ background: 'radial-gradient(ellipse at 95% 0%, var(--case-color), transparent 68%)' }}
-    />
 
-    <div className="flex items-center justify-between gap-3">
-      <span className="flex items-center gap-3 text-sm text-slate-300">
-        <span className="h-0.5 w-7 shrink-0 bg-[var(--case-color)]" />
-        {CATEGORIES[caseData.category]}
-      </span>
-      <button
-        type="button"
-        className={`icon-button ${isFavorite ? 'text-rose-300' : 'text-slate-300'}`}
-        aria-label={`Избранное: ${caseData.name}`}
-        aria-pressed={isFavorite}
-        onClick={onFavorite}
-      >
-        <Heart size={19} fill={isFavorite ? 'currentColor' : 'none'} />
-      </button>
-    </div>
+  return (
+    <motion.article
+      style={{
+        '--case-color': caseData.color || '#93c5fd',
+        borderColor: 'color-mix(in srgb, var(--case-color) 45%, transparent)',
+        boxShadow: '0 16px 32px -22px color-mix(in srgb, var(--case-color) 55%, transparent)',
+      }}
+      whileHover={{ y: -4 }}
+      className="group relative isolate flex h-full flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-40 transition-opacity duration-300 group-hover:opacity-55"
+        style={{ background: 'radial-gradient(ellipse at 50% 30%, var(--case-color), transparent 72%)' }}
+      />
 
-    <button type="button" className="mt-6 block w-full text-left" onClick={onOpen}>
-      <CaseIllustration caseData={caseData} />
-      <h3 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-        {caseData.name}
-      </h3>
-      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
-        <span className="caption">Осталось {remaining} из {caseData.maxSupply}</span>
-        <span className="text-xl font-medium tabular-nums text-cyan-200">{fmt(caseData.price)} ₽</span>
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex max-w-full items-center gap-2 self-start rounded-full bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-200">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--case-color)]" />
+          {CATEGORIES[caseData.category]}
+        </span>
+        <button
+          type="button"
+          className={`icon-button ${isFavorite ? 'text-rose-300' : 'text-slate-300'}`}
+          aria-label={`Избранное: ${caseData.name}`}
+          aria-pressed={isFavorite}
+          onClick={onFavorite}
+        >
+          <Heart size={19} fill={isFavorite ? 'currentColor' : 'none'} />
+        </button>
       </div>
-    </button>
-  </motion.article>;
+
+      <button type="button" className="mt-2 block w-full text-left" onClick={onOpen}>
+        <CaseArtwork key={caseData.id} caseData={caseData} />
+        <h3 className="text-[1.7rem] font-bold leading-tight tracking-tight text-white sm:text-[2rem]">
+          {caseData.name}
+        </h3>
+        <dl className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
+          <dt className="text-sm text-slate-400">
+            Осталось {remaining} из {caseData.maxSupply}
+          </dt>
+          <dd className="text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+            {fmt(caseData.price)} ₽
+          </dd>
+        </dl>
+      </button>
+    </motion.article>
+  );
 }
