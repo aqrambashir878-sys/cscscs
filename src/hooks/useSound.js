@@ -5,6 +5,38 @@ export const SOUNDS = {
   drop: '/assets/sounds/drop.mp3',
 };
 
+// Разблокировка звука в браузере после первого взаимодействия пользователя
+export function useSoundUnlock() {
+  useEffect(() => {
+    let unlocked = false;
+
+    const unlock = () => {
+      if (unlocked) return;
+      unlocked = true;
+      Object.values(SOUNDS).forEach(src => {
+        try {
+          const audio = new Audio(src);
+          audio.volume = 0;
+          const p = audio.play();
+          if (p && p.then) {
+            p.then(() => { audio.pause(); audio.currentTime = 0; }).catch(() => {});
+          }
+        } catch {}
+      });
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+}
+
 export default function useSound(src, { clone = false, volume = 1 } = {}) {
   const baseRef = useRef(null);
   const stopsRef = useRef(new Set());
@@ -15,6 +47,7 @@ export default function useSound(src, { clone = false, volume = 1 } = {}) {
     audio.preload = 'auto';
     audio.volume = volume;
     baseRef.current = audio;
+
     return () => {
       stopsRef.current.forEach(stop => stop());
       stopsRef.current.clear();
@@ -24,6 +57,7 @@ export default function useSound(src, { clone = false, volume = 1 } = {}) {
 
   return useCallback(() => {
     if (!src) return () => {};
+
     let audio;
     try {
       audio = clone
@@ -36,10 +70,15 @@ export default function useSound(src, { clone = false, volume = 1 } = {}) {
     } catch {
       return () => {};
     }
+
     const stop = () => {
-      try { audio.pause(); audio.currentTime = 0; } catch {}
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {}
       stopsRef.current.delete(stop);
     };
+
     stopsRef.current.add(stop);
     return stop;
   }, [src, clone, volume]);
