@@ -10,7 +10,7 @@ function CaseArtwork({ caseData }) {
 
   if (!src || failed) {
     return (
-      <div className="my-5 flex h-36 items-center justify-center gap-2 text-sm text-slate-300 sm:h-40">
+      <div className="my-3 flex h-36 w-full shrink-0 items-center justify-center gap-2 text-sm text-slate-300 sm:h-40">
         <ImageIcon size={17} aria-hidden="true" />
         Арт в подготовке
       </div>
@@ -23,7 +23,7 @@ function CaseArtwork({ caseData }) {
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
-      className="mx-auto my-3 h-36 w-full object-contain object-center sm:h-40"
+      className="mx-auto my-3 h-36 w-full shrink-0 object-contain object-center sm:h-40"
     />
   );
 }
@@ -39,7 +39,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
         boxShadow: '0 16px 32px -22px color-mix(in srgb, var(--case-color) 55%, transparent)',
       }}
       whileHover={{ y: -4 }}
-      className="group relative isolate flex h-full flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6"
+      className="group relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6"
     >
       <div
         aria-hidden="true"
@@ -63,12 +63,12 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
         </button>
       </div>
 
-      <button type="button" className="mt-2 block w-full text-left" onClick={onOpen}>
+      <button type="button" className="mt-2 flex w-full flex-1 flex-col text-left" onClick={onOpen}>
         <CaseArtwork key={caseData.id} caseData={caseData} />
-        <h3 className="text-[1.7rem] font-bold leading-tight tracking-tight text-white sm:text-[2rem]">
+        <h3 className="line-clamp-2 text-[1.7rem] font-bold leading-tight tracking-tight text-white sm:text-[2rem]">
           {caseData.name}
         </h3>
-        <dl className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
+        <dl className="mt-auto flex flex-wrap items-baseline justify-between gap-2 pt-4">
           <dt className="text-sm text-slate-400">
             Осталось {remaining} из {caseData.maxSupply}
           </dt>

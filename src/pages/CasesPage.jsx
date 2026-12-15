@@ -14,8 +14,6 @@ const SECTIONS = [
   { key: 'premium', title: 'Премиум' },
 ];
 
-const WIDTHS = ['lg:col-span-7', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-7'];
-
 const container = {
   hidden: {},
   show: { transition: { staggerChildren: 0.055 } },
@@ -32,20 +30,17 @@ function Grid({ list, cardProps }) {
       variants={container}
       initial="hidden"
       animate="show"
-      className="grid w-full grid-cols-12 gap-4 lg:gap-5"
+      className="grid w-full auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5"
     >
-      {list.map((item, index) => {
-        const single = index === list.length - 1 && index % 2 === 0;
-        return (
+      {list.map(item => (
           <motion.li
             key={item.id}
             variants={itemAnim}
-            className={single ? 'col-span-12 min-w-0' : `col-span-12 min-w-0 sm:col-span-6 ${WIDTHS[index % 4]}`}
+            className="h-full min-w-0"
           >
             <CaseCard {...cardProps(item)} />
           </motion.li>
-        );
-      })}
+      ))}
     </motion.ul>
   );
 }
