@@ -137,8 +137,15 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   onNavigate={navigate}
   onCase={openCase}
   event={profile.event}
-  onJoin={...}
-  onClaim={...}
+  onJoin={() => update(current => current.event.joined || Date.now() >= current.event.deadline ? current
+    : { ...current, event: { ...current.event, joined: true, won: Math.random() < 1 / 5 } })}
+  onClaim={() => update(current => {
+    const { event, collection } = current;
+    if (!event.joined || !event.won || event.claimed || Date.now() < event.deadline) return current;
+    const id = 'bayonet-doppler';
+    return { ...current, event: { ...event, claimed: true },
+      collection: collection.includes(id) ? collection : [...collection, id] };
+  })}
 />,
     cases: selectedCase
       ? <CaseDetail key={selectedCase.id} chosen={selectedCase} pending={balancePending}
