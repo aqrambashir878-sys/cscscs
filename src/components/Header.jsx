@@ -9,7 +9,7 @@ const menu = [['cases', 'Кейсы'], ['duels', 'Дуэли'], ['upgrades', 'А
 const lights = ['#9de9ff', '#55ffac', '#ffd687', '#ff7a91'];
 const depositClass = 'items-center gap-1.5 rounded-xl border border-emerald-300/30 bg-emerald-400/15 px-3 py-2 text-sm font-bold text-emerald-100 hover:bg-emerald-400/25';
 
-export default function Header({ page, profile, onNavigate, onLogin, onLogout, onDeposit }) {
+export default function Header({ page, profile, onNavigate, onLogin, onLogout, onDeposit, onViewUser }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [online, setOnline] = useState(null);
   const menuButton = useRef(null);
@@ -133,7 +133,7 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout, o
         )}
       </AnimatePresence>
     </header>
-    <SideDropsFeed currentUserId={profile?.id} onNavigate={navigate} />
+    <SideDropsFeed onViewUser={onViewUser} />
     </>
   );
 }

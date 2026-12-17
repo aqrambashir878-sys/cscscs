@@ -15,6 +15,7 @@ import CasesPage from './pages/CasesPage';
 import DuelsPage from './pages/DuelsPage';
 import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
+import PublicProfilePage from './pages/PublicProfilePage';
 import SupportPage from './pages/SupportPage';
 import QuizzesPage from './pages/QuizzesPage';
 import UpgradesPage from './pages/UpgradesPage';
@@ -62,6 +63,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   const [page, setPage] = useState(() => window.location.hash === '#support' ? 'support' : 'home');
   const [depositOpen, setDepositOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
+  const [viewedUserId, setViewedUserId] = useState(null);
   const [room, setRoom] = useState(null);
   const refreshedRoom = useRef(null);
   const [favorites, setFavorites] = useState([]);
@@ -87,9 +89,25 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
 
   function navigate(nextPage) {
     void syncWinningDuel().catch(() => {});
+    setViewedUserId(null);
     setSelectedCase(null);
     setRoom(null);
     setPage(nextPage);
+    scrollTop();
+  }
+
+  function viewUser(userId) {
+    if (userId == null || String(userId).trim() === '') {
+      window.alert('Профиль игрока недоступен.');
+      return;
+    }
+    void syncWinningDuel().catch(() => {});
+    setViewedUserId(userId);
+    scrollTop();
+  }
+
+  function closeViewedUser() {
+    setViewedUserId(null);
     scrollTop();
   }
 
@@ -154,10 +172,15 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   };
 
   return <>
-    <Header page={page} profile={profile} onNavigate={navigate} onLogout={onLogout} onDeposit={() => setDepositOpen(true)} />
+    <Header page={page} profile={profile} onNavigate={navigate} onViewUser={viewUser}
+      onLogout={onLogout} onDeposit={() => setDepositOpen(true)} />
     <LiveDrops />
     <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16">
-      <AnimatePresence mode="wait">{screens[page]}</AnimatePresence>
+      <AnimatePresence mode="wait">
+        {viewedUserId != null
+          ? <PublicProfilePage key={`public-profile-${viewedUserId}`} userId={viewedUserId} onBack={closeViewedUser} />
+          : screens[page]}
+      </AnimatePresence>
     </main>
     <Footer />
     <AnimatePresence>

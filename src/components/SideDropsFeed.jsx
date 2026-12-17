@@ -55,7 +55,7 @@ function ProfileButton({ drop, onViewUser, className = '' }) {
   return (
     <button type="button" title={`Открыть профиль ${drop.username}`}
       className={`truncate text-left font-semibold text-cyan-100 hover:underline ${className}`}
-      onClick={() => drop.userId != null ? onViewUser?.(drop.userId) : window.alert('Профиль игрока недоступен.')}>
+      onClick={() => drop.userId != null && onViewUser ? onViewUser(drop.userId) : window.alert('Профиль игрока недоступен.')}>
       {drop.username}
     </button>
   );
@@ -125,6 +125,15 @@ export default function SideDropsFeed({ onViewUser }) {
     clearTimeout(hideTimer.current);
   }
 
+  function openProfile(userId) {
+    if (userId == null || !onViewUser) {
+      window.alert('Профиль игрока недоступен.');
+      return;
+    }
+    setHovered(null);
+    onViewUser(userId);
+  }
+
   return (
     <aside ref={panelRef}
       className="fixed bottom-0 left-0 top-16 z-30 hidden w-64 flex-col border-y-0 border-l-0 border-r border-cyan-100/10 bg-slate-950/75 shadow-2xl shadow-cyan-950/30 backdrop-blur-xl xl:flex"
@@ -156,7 +165,7 @@ export default function SideDropsFeed({ onViewUser }) {
                   <FeedSkinImage key={drop.image} src={drop.image} alt="" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <ProfileButton drop={drop} onViewUser={onViewUser} className="text-sm" />
+                  <ProfileButton drop={drop} onViewUser={openProfile} className="text-sm" />
                   <p className="truncate text-xs font-bold tabular-nums text-emerald-200">{drop.price}</p>
                 </div>
               </motion.li>
@@ -174,6 +183,8 @@ export default function SideDropsFeed({ onViewUser }) {
             transition={{ duration: 0.16 }}
             onMouseEnter={clearHide}
             onMouseLeave={scheduleHide}
+            onFocus={clearHide}
+            onBlur={scheduleHide}
             style={{ top: tooltipTop }}
             className="absolute left-full ml-3 w-80 max-w-[calc(100vw-18rem)] rounded-2xl border border-cyan-100/15 bg-slate-900/90 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur-2xl">
             <div className="grid h-48 place-items-center overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
@@ -191,7 +202,7 @@ export default function SideDropsFeed({ onViewUser }) {
               <span>{hovered.drop.origin}</span>
             </p>
             <div className="mt-3 border-t border-cyan-100/10 pt-3">
-              <ProfileButton drop={hovered.drop} onViewUser={onViewUser} className="max-w-full text-sm" />
+              <ProfileButton drop={hovered.drop} onViewUser={openProfile} className="max-w-full text-sm" />
             </div>
           </motion.div>
         )}
