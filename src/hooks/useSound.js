@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 export const SOUNDS = {
+  scroll: '/assets/sounds/scroll.mp3',
+  prize: '/assets/sounds/prize.mp3',
   tick: '/assets/sounds/tick.mp3',
   drop: '/assets/sounds/drop.mp3',
 };

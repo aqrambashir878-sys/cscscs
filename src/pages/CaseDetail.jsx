@@ -5,7 +5,7 @@ import RouletteLane from '../components/RouletteLane';
 import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
 
-const CASE_SPIN_SECONDS = 6;
+const CASE_SPIN_SECONDS = 4.82;
 
 export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
   const opening = useRef(null);

@@ -6,8 +6,7 @@ import useSound, { SOUNDS } from '../hooks/useSound';
 const STOP = 26;
 const FAST_STOP = 46;
 const STRIDE = 140;
-const DURATION = 3.2;
-const MIN_TICK_INTERVAL_MS = 30;
+const DURATION = 4.82;
 
 export default function RouletteLane({ skin, active, resetKey, pool, label, onComplete, sound = true,
   awaitingResult = false, duration = DURATION, lateBrake = false, dropSound = false,
@@ -15,23 +14,39 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
   const viewport = useRef(null);
   const [width, setWidth] = useState(0);
   const reduced = useReducedMotion();
-  const playTick = useSound(SOUNDS.tick, { clone: true, volume: 0.5 });
-  const playDrop = useSound(SOUNDS.drop, { volume: 1 });
-  const stopTick = useRef(null);
-  const stopDrop = useRef(null);
+  const playScroll = useSound(SOUNDS.scroll, { volume: 0.55 });
+  const playPrize = useSound(SOUNDS.prize, { volume: 1 });
+  const audio = useRef({ key: resetKey, spinning: false, finished: false, stopScroll: null, stopPrize: null });
   useEffect(() => () => {
-    stopTick.current?.();
-    stopTick.current = null;
-    stopDrop.current?.();
-    stopDrop.current = null;
+    audio.current.stopScroll?.();
+    audio.current.stopScroll = null;
+    audio.current.stopPrize?.();
+    audio.current.stopPrize = null;
   }, [resetKey]);
   const position = useRef({ key: resetKey, x: 0 });
-  const progress = useRef({ key: resetKey, step: 0, lastTickAt: -Infinity, finished: false });
 
-  function playback() {
-    if (progress.current.key !== resetKey) progress.current = { key: resetKey, step: 0, lastTickAt: -Infinity, finished: false };
-    return progress.current;
-  }
+  useEffect(() => {
+    const state = audio.current;
+    if (state.key !== resetKey) {
+      state.stopScroll?.();
+      state.stopPrize?.();
+      state.key = resetKey;
+      state.spinning = false;
+      state.finished = false;
+      state.stopScroll = null;
+      state.stopPrize = null;
+    }
+
+    const spinning = active && !awaitingResult && sound && !reduced;
+    if (spinning && !state.spinning && !state.finished) {
+      state.stopScroll?.();
+      state.stopScroll = playScroll();
+    } else if (!spinning && state.spinning) {
+      state.stopScroll?.();
+      state.stopScroll = null;
+    }
+    state.spinning = spinning;
+  }, [active, awaitingResult, resetKey, sound, reduced, playScroll]);
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -73,26 +88,18 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
         animate={{ x: preRoll ? [0, -pool.length * STRIDE] : landingFrames }}
         transition={movement}
         onUpdate={({ x }) => {
+          // Keep the lane position for late braking. Audio playback follows spin state.
           if (typeof x !== 'number') return;
           position.current = { key: resetKey, x };
-          if (!active || reduced || !sound) return;
-          const state = playback();
-          const step = Math.floor(Math.abs(x) / STRIDE);
-          if (state.finished || step === state.step) return;
-          state.step = step;
-          const now = performance.now();
-          if (now - state.lastTickAt < MIN_TICK_INTERVAL_MS) return;
-          state.lastTickAt = now;
-          stopTick.current?.();
-          stopTick.current = playTick();
         }}
         onAnimationComplete={() => {
-          const state = playback();
-          if (!active || awaitingResult || state.finished) return;
+          const state = audio.current;
+          if (!active || awaitingResult || state.key !== resetKey || state.finished) return;
           state.finished = true;
-          stopTick.current?.();
-          stopTick.current = null;
-          if (sound && dropSound) stopDrop.current = playDrop();
+          state.spinning = false;
+          state.stopScroll?.();
+          state.stopScroll = null;
+          if (sound && dropSound) state.stopPrize = playPrize();
           onComplete();
         }}
         className="py-3 flex gap-[10px]">
