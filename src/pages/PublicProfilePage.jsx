@@ -86,7 +86,7 @@ export default function PublicProfilePage({ userId, onBack }) {
             <section className="glass p-5 sm:p-6">
               <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xl font-bold">Инвентарь</h2>
-                <span className="text-xs tabular-nums text-slate-500">Предметов — {profile.inventory.length}</span>
+                <span className="text-xs tabular-nums text-slate-400">Предметов — {profile.inventory.length}</span>
               </div>
               {profile.inventory.length ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

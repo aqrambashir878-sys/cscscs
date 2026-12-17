@@ -119,7 +119,7 @@ export default function CasesPage({ cardProps }) {
                     <h2 className="text-sm font-medium uppercase tracking-[0.28em] text-slate-300">{title}</h2>
                     <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-slate-500/60" />
                   </div>
-                  <p className="mt-2 text-xs text-slate-500">Предметов — {list.length}</p>
+                  <p className="mt-2 text-xs text-slate-400">Предметов — {list.length}</p>
                 </header>
                 <Grid list={list} cardProps={cardProps} />
               </section>

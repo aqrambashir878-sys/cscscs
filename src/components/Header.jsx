@@ -133,7 +133,7 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout, o
         )}
       </AnimatePresence>
     </header>
-    <SideDropsFeed onViewUser={onViewUser} />
+    {profile && <SideDropsFeed onViewUser={onViewUser} />}
     </>
   );
 }

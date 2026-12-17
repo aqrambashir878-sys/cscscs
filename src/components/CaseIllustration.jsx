@@ -10,8 +10,8 @@ export default function CaseIllustration({ caseData, large = false }) {
     <motion.div
       className={`relative isolate mx-auto grid place-items-center ${large ? 'h-56 max-w-sm' : 'h-44'}`}
       style={{ '--case-glow': caseData.color }}
-      whileHover={reducedMotion ? undefined : { y: -10 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+      whileHover={reducedMotion ? undefined : { y: -4 }}
+      transition={{ type: 'tween', duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       aria-hidden="true"
     >
       <div className="pointer-events-none absolute inset-x-7 bottom-4 h-10 rounded-full bg-[var(--case-glow)] opacity-30 blur-2xl" />

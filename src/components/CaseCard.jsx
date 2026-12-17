@@ -40,6 +40,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
         boxShadow: '0 16px 32px -22px color-mix(in srgb, var(--case-color) 55%, transparent)',
       }}
       whileHover={insufficientFunds ? undefined : { y: -4 }}
+      transition={{ type: 'tween', duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       aria-disabled={insufficientFunds || undefined}
       className={`group relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6 ${insufficientFunds ? 'cursor-not-allowed opacity-50' : ''}`}
     >

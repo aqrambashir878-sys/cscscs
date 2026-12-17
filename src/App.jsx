@@ -175,7 +175,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
     <Header page={page} profile={profile} onNavigate={navigate} onViewUser={viewUser}
       onLogout={onLogout} onDeposit={() => setDepositOpen(true)} />
     <LiveDrops />
-    <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16">
+    <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16 xl:pl-64">
       <AnimatePresence mode="wait">
         {viewedUserId != null
           ? <PublicProfilePage key={`public-profile-${viewedUserId}`} userId={viewedUserId} onBack={closeViewedUser} />
@@ -414,7 +414,7 @@ export default function App() {
               ) : (
                 <motion.section key="welcome" {...rise} className="frost-hero glass w-full text-center">
                   <Snowflake size={44} className="mx-auto mb-4 text-cyan-200" aria-hidden="true" />
-                  <h1 className="text-3xl font-black sm:text-5xl">Добро пожаловать на B-SITE</h1>
+                  <h1 className="text-balance text-3xl font-black sm:text-5xl">Добро пожаловать на B-SITE</h1>
                   {expired && <p role="status" className="mt-4 text-slate-200">Срок сеанса истёк. Войдите снова.</p>}
                   <button className="cta mt-7" onClick={() => setAuthOpen(true)}>Войти / Зарегистрироваться</button>
                 </motion.section>

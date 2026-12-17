@@ -64,6 +64,7 @@ function ProfileButton({ drop, onViewUser, className = '' }) {
 export default function SideDropsFeed({ onViewUser }) {
   const [drops, setDrops] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [hovered, setHovered] = useState(null);
   const [tooltipTop, setTooltipTop] = useState(0);
   const reducedMotion = useReducedMotion();
@@ -81,9 +82,13 @@ export default function SideDropsFeed({ onViewUser }) {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
         const feed = await getDropsFeed(signal);
-        if (!controller.signal.aborted) setDrops(sortNewest(feed));
+        if (!controller.signal.aborted) {
+          setDrops(sortNewest(feed));
+          setFailed(false);
+        }
       } catch {
         // Keep the last successful feed visible when the API is briefly unavailable.
+        if (!controller.signal.aborted) setFailed(true);
       } finally {
         pending = false;
         if (!controller.signal.aborted) setLoaded(true);
@@ -136,7 +141,7 @@ export default function SideDropsFeed({ onViewUser }) {
 
   return (
     <aside ref={panelRef}
-      className="fixed bottom-0 left-0 top-16 z-30 hidden w-64 flex-col border-y-0 border-l-0 border-r border-cyan-100/10 bg-slate-950/75 shadow-2xl shadow-cyan-950/30 backdrop-blur-xl xl:flex"
+      className="fixed bottom-0 left-0 top-36 z-30 hidden w-64 flex-col border-y-0 border-l-0 border-r border-cyan-100/10 bg-slate-950/75 shadow-2xl shadow-cyan-950/30 backdrop-blur-xl xl:flex"
       aria-label="Лента выпадений">
       <h2 className="flex shrink-0 items-center gap-2 border-b border-cyan-100/10 px-4 py-4 text-xs font-bold uppercase tracking-[0.18em] text-cyan-100">
         <Radio size={15} aria-hidden="true" /> Дропы онлайн
@@ -144,7 +149,7 @@ export default function SideDropsFeed({ onViewUser }) {
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="Последние выпадения" onScroll={() => setHovered(null)}>
         {!drops.length && <li className="px-3 py-4 text-center text-xs text-slate-400" role="status">
-          {loaded ? 'Пока нет дропов' : 'Загружаем ленту…'}
+          {failed ? 'Не удалось загрузить ленту' : loaded ? 'Пока нет дропов' : 'Загружаем ленту…'}
         </li>}
         <AnimatePresence initial={false} mode="popLayout">
           {drops.map((rawDrop, index) => {

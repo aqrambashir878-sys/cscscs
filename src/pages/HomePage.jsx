@@ -22,14 +22,20 @@ export default function HomePage({ onNavigate, cardProps, onCase }) {
         <p className="mt-4 text-slate-200">Коллекции CS2, ежедневные опросы и дуэли 1 на 1.</p>
         
         <div className="relative mt-6 max-w-md">
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
+            aria-label="Найти кейс"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Найти кейс..."
             className="ghost w-full pl-10 pr-4"
           />
+          {query.trim() && found.length === 0 && (
+            <p role="status" className="absolute z-30 mt-2 w-full rounded-xl border border-cyan-100/10 bg-[#0c1726] px-4 py-3 text-sm text-slate-400">
+              Ничего не найдено
+            </p>
+          )}
           <AnimatePresence>
             {found.length > 0 && (
               <motion.ul
