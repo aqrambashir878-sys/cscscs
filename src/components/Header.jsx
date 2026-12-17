@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Diamond, Gem, LogIn, LogOut, Menu, Plus, UserRound, X } from 'lucide-react';
 import { fmt } from '../utils/format';
+import { getOnline } from '../utils/api';
+import SideDropsFeed from './SideDropsFeed';
 
 const menu = [['cases', 'Кейсы'], ['duels', 'Дуэли'], ['upgrades', 'Апгрейды'], ['quizzes', 'Опросы']];
 const lights = ['#9de9ff', '#55ffac', '#ffd687', '#ff7a91'];
@@ -9,7 +11,34 @@ const depositClass = 'items-center gap-1.5 rounded-xl border border-emerald-300/
 
 export default function Header({ page, profile, onNavigate, onLogin, onLogout, onDeposit }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [online, setOnline] = useState(null);
   const menuButton = useRef(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let pending = false;
+
+    async function refreshOnline() {
+      if (pending) return;
+      pending = true;
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+        const count = await getOnline(signal);
+        if (!controller.signal.aborted) setOnline(count);
+      } catch {
+        // Keep the last known count if a polling request fails.
+      } finally {
+        pending = false;
+      }
+    }
+
+    void refreshOnline();
+    const timer = setInterval(refreshOnline, 30000);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -28,6 +57,7 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout, o
   }
 
   return (
+    <>
     <header className="relative z-20 border-b border-sky-200/10 bg-[#07111e]/90 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-4 md:gap-3">
         <button type="button" onClick={() => navigate('home')}
@@ -47,6 +77,12 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout, o
           ))}
         </nav>}
         <div className="ml-auto flex flex-wrap items-center gap-1.5 md:gap-2">
+          <span role="status" aria-label={`Онлайн: ${online ?? '—'}`} title={`Сейчас онлайн: ${online ?? '—'}`}
+            className="ghost flex items-center gap-2 whitespace-nowrap px-2 py-2 text-xs md:px-3 md:text-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" aria-hidden="true" />
+            <span className="hidden text-slate-300 md:inline">Онлайн</span>
+            <span className="font-bold tabular-nums text-emerald-100">{online ?? '—'}</span>
+          </span>
           {profile ? <>
             <span className="ghost flex items-center gap-1 whitespace-nowrap px-2 text-xs md:gap-2 md:px-4 md:text-sm" title="Игровые рубли">
               <Diamond size={17} className="text-sky-300" aria-hidden="true" /> {profile.bc == null ? '—' : fmt(profile.bc)} ₽
@@ -97,5 +133,7 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout, o
         )}
       </AnimatePresence>
     </header>
+    <SideDropsFeed currentUserId={profile?.id} onNavigate={navigate} />
+    </>
   );
 }

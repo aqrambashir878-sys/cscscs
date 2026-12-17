@@ -28,8 +28,9 @@ function CaseArtwork({ caseData }) {
   );
 }
 
-export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, opened = 0 }) {
+export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, opened = 0, profile }) {
   const remaining = Math.max(0, caseData.maxSupply - opened);
+  const insufficientFunds = Number.isFinite(profile?.bc) && caseData.price > profile.bc;
 
   return (
     <motion.article
@@ -38,8 +39,9 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
         borderColor: 'color-mix(in srgb, var(--case-color) 45%, transparent)',
         boxShadow: '0 16px 32px -22px color-mix(in srgb, var(--case-color) 55%, transparent)',
       }}
-      whileHover={{ y: -4 }}
-      className="group relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6"
+      whileHover={insufficientFunds ? undefined : { y: -4 }}
+      aria-disabled={insufficientFunds || undefined}
+      className={`group relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6 ${insufficientFunds ? 'cursor-not-allowed opacity-50' : ''}`}
     >
       <div
         aria-hidden="true"
@@ -48,10 +50,13 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
       />
 
       <div className="flex items-center justify-between gap-3">
-        <span className="flex max-w-full items-center gap-2 self-start rounded-full bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-200">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--case-color)]" />
-          {CATEGORIES[caseData.category]}
-        </span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex max-w-full items-center gap-2 self-start truncate rounded-full bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-200">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--case-color)]" />
+            {CATEGORIES[caseData.category]}
+          </span>
+          {insufficientFunds && <span className="shrink-0 rounded-full border border-rose-300/30 bg-rose-400/10 px-2 py-1 text-[10px] font-semibold text-rose-200">Недостаточно средств</span>}
+        </div>
         <button
           type="button"
           className={`icon-button ${isFavorite ? 'text-rose-300' : 'text-slate-300'}`}
@@ -63,7 +68,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
         </button>
       </div>
 
-      <button type="button" className="mt-2 flex w-full flex-1 flex-col text-left" onClick={onOpen}>
+      <button type="button" className="mt-2 flex w-full flex-1 flex-col text-left disabled:opacity-100" onClick={onOpen} disabled={insufficientFunds}>
         <CaseArtwork key={caseData.id} caseData={caseData} />
         <h3 className="line-clamp-2 text-[1.7rem] font-bold leading-tight tracking-tight text-white sm:text-[2rem]">
           {caseData.name}
@@ -72,7 +77,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
           <dt className="text-sm text-slate-400">
             Осталось {remaining} из {caseData.maxSupply}
           </dt>
-          <dd className="text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+          <dd className={`text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${insufficientFunds ? 'text-rose-300' : 'text-white'}`}>
             {fmt(caseData.price)} ₽
           </dd>
         </dl>

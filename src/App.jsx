@@ -107,6 +107,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   function cardProps(item) {
     return {
       caseData: item,
+      profile,
       onOpen: () => openCase(item),
       isFavorite: favorites.includes(item.id),
       onFavorite: () => setFavorites(current => current.includes(item.id)
@@ -138,7 +139,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   onCase={openCase}
 />,
     cases: selectedCase
-      ? <CaseDetail key={selectedCase.id} chosen={selectedCase} pending={balancePending}
+      ? <CaseDetail key={selectedCase.id} chosen={selectedCase} pending={balancePending} balance={profile.bc}
           onBack={() => setSelectedCase(null)} onOpen={onOpenCase} />
       : <CasesPage key="cases" cardProps={cardProps} />,
     duels: <DuelsPage key="duels" room={room} name={profile.name} balance={profile.bc}

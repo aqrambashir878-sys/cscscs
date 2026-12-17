@@ -165,3 +165,19 @@ export async function getRecentDrops(signal = AbortSignal.timeout(15000)) {
   if (!Array.isArray(drops)) throw new ApiError('Сервер не вернул список дропов.');
   return drops;
 }
+
+export async function getOnline(signal = AbortSignal.timeout(15000)) {
+  const data = await request('online', { signal });
+  const online = Number(data.online);
+  if (data.online == null || data.online === '' || !Number.isInteger(online) || online < 0) {
+    throw new ApiError('Сервер вернул некорректное число пользователей онлайн.');
+  }
+  return online;
+}
+
+export async function getDropsFeed(signal = AbortSignal.timeout(15000)) {
+  const data = await request('drops/feed', { signal, allowArray: true });
+  const feed = Array.isArray(data) ? data : data.feed ?? data.drops ?? data.items;
+  if (!Array.isArray(feed)) throw new ApiError('Сервер вернул ленту в неожиданном формате.');
+  return feed;
+}

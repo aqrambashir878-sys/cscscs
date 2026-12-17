@@ -7,19 +7,20 @@ import { fmt, rise } from '../utils/format';
 
 const CASE_SPIN_SECONDS = 4.82;
 
-export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
+export default function CaseDetail({ chosen, pending, balance, onBack, onOpen }) {
   const opening = useRef(null);
   const sequence = useRef(0);
   const [spin, setSpin] = useState(null);
   const [error, setError] = useState('');
   const finished = Boolean(spin?.finished);
   const running = Boolean(spin && !finished);
+  const insufficientFunds = Number.isFinite(balance) && chosen.price > balance;
   const totalWeight = chosen.skins.reduce((sum, skin) => sum + 1 / skin.chance, 0);
 
   useEffect(() => () => { opening.current = null; }, []);
 
   async function start() {
-    if (pending || opening.current !== null) return;
+    if (pending || insufficientFunds || opening.current !== null) return;
     const id = ++sequence.current;
     opening.current = id;
     setError('');
@@ -60,8 +61,8 @@ export default function CaseDetail({ chosen, pending, onBack, onOpen }) {
       awaitingResult={Boolean(spin && !spin.skin)} duration={CASE_SPIN_SECONDS} lateBrake dropSound
       onComplete={finishVisual} />
     <div className="my-4 text-center">
-      <button className="cta" onClick={start} disabled={pending || running}>
-        {pending ? 'Открываем кейс…' : running ? 'Прокрутка…' : `Открыть кейс (${fmt(chosen.price)} ₽)`}
+      <button className="cta" onClick={start} disabled={pending || running || insufficientFunds}>
+        {pending ? 'Загрузка...' : running ? 'Прокрутка…' : insufficientFunds ? 'Недостаточно средств' : `Открыть кейс (${fmt(chosen.price)} ₽)`}
       </button>
       {error && <p className="mt-3 text-sm text-rose-300" role="alert">{error}</p>}
     </div>
