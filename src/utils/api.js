@@ -181,3 +181,10 @@ export async function getDropsFeed(signal = AbortSignal.timeout(15000)) {
   if (!Array.isArray(feed)) throw new ApiError('Сервер вернул ленту в неожиданном формате.');
   return feed;
 }
+
+export function getUser(id, signal = AbortSignal.timeout(15000)) {
+  if (id == null || String(id).trim() === '') {
+    throw new ApiError('Не указан идентификатор игрока.');
+  }
+  return request(`users/${encodeURIComponent(String(id))}`, { signal });
+}
