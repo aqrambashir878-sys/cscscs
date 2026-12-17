@@ -28,8 +28,7 @@ function CaseArtwork({ caseData }) {
   );
 }
 
-export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, opened = 0, profile }) {
-  const remaining = Math.max(0, caseData.maxSupply - opened);
+export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, profile }) {
   const insufficientFunds = Number.isFinite(profile?.bc) && caseData.price > profile.bc;
 
   return (
@@ -76,7 +75,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, ope
         </h3>
         <dl className="mt-auto flex flex-wrap items-baseline justify-between gap-2 pt-4">
           <dt className="text-sm text-slate-400">
-            Осталось {remaining} из {caseData.maxSupply}
+            Тираж · {fmt(caseData.maxSupply)}
           </dt>
           <dd className={`text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${insufficientFunds ? 'text-rose-300' : 'text-white'}`}>
             {fmt(caseData.price)} ₽

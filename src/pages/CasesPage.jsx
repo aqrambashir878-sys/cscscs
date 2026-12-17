@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
-import { CASES, CATEGORIES } from '../data';
+import { CASES, CATEGORIES, RARITIES } from '../data';
 import CaseCard from '../components/CaseCard';
 
 const SECTIONS = [
@@ -49,17 +49,43 @@ function Grid({ list, cardProps }) {
 export default function CasesPage({ cardProps }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [rarity, setRarity] = useState('all');
+  const [sortBy, setSortBy] = useState('featured');
   const filters = [['all', 'Все'], ...Object.entries(CATEGORIES), ['favorites', 'Избранное']];
 
-  const matches = item => item.name.toLowerCase().includes(query.trim().toLowerCase());
+  const minValue = minPrice.trim() === '' ? null : Number(minPrice);
+  const maxValue = maxPrice.trim() === '' ? null : Number(maxPrice);
+  const matches = item => {
+    const matchesName = item.name.toLowerCase().includes(query.trim().toLowerCase());
+    const matchesPrice = (minValue == null || item.price >= minValue)
+      && (maxValue == null || item.price <= maxValue);
+    const matchesRarity = rarity === 'all' || item.skins.some(skin => skin.rarity === rarity);
+    return matchesName && matchesPrice && matchesRarity;
+  };
 
   const items = CASES.filter(item => {
     const inCategory = category === 'all' || item.category === category
       || (category === 'favorites' && cardProps(item).isFavorite);
     return inCategory && matches(item);
   });
+  if (sortBy === 'price-asc') items.sort((a, b) => a.price - b.price);
+  if (sortBy === 'price-desc') items.sort((a, b) => b.price - a.price);
+  if (sortBy === 'name') items.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
-  const showSections = category === 'all' && !query.trim();
+  const showSections = category === 'all' && !query.trim() && !minPrice && !maxPrice
+    && rarity === 'all' && sortBy === 'featured';
+  const hasFilters = category !== 'all' || Boolean(query.trim()) || Boolean(minPrice) || Boolean(maxPrice)
+    || rarity !== 'all' || sortBy !== 'featured';
+  const resetFilters = () => {
+    setQuery('');
+    setCategory('all');
+    setMinPrice('');
+    setMaxPrice('');
+    setRarity('all');
+    setSortBy('featured');
+  };
 
   return (
     <motion.div
@@ -76,6 +102,7 @@ export default function CasesPage({ cardProps }) {
       <div className="relative mb-4">
         <div
           className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(90deg,transparent,black_1rem,black_calc(100%_-_1rem),transparent)]"
+          role="group"
           aria-label="Категории кейсов"
         >
           {filters.map(([id, label]) => (
@@ -106,6 +133,35 @@ export default function CasesPage({ cardProps }) {
         />
       </div>
 
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <fieldset className="min-w-0">
+          <legend className="mb-1.5 text-xs font-medium text-slate-400">Цена, ₽</legend>
+          <div className="flex gap-2">
+            <input type="number" min="0" step="1" inputMode="numeric" value={minPrice}
+              onChange={event => setMinPrice(event.target.value)} aria-label="Цена от"
+              placeholder="От" className="ghost min-w-0 flex-1 px-3 text-sm" />
+            <input type="number" min="0" step="1" inputMode="numeric" value={maxPrice}
+              onChange={event => setMaxPrice(event.target.value)} aria-label="Цена до"
+              placeholder="До" className="ghost min-w-0 flex-1 px-3 text-sm" />
+          </div>
+        </fieldset>
+        <label className="min-w-0 text-xs font-medium text-slate-400">Редкость в составе
+          <select value={rarity} onChange={event => setRarity(event.target.value)} className="ghost mt-1.5 block w-full text-sm text-slate-100">
+            <option value="all">Любая</option>
+            {Object.entries(RARITIES).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-xs font-medium text-slate-400">Сортировка
+          <select value={sortBy} onChange={event => setSortBy(event.target.value)} className="ghost mt-1.5 block w-full text-sm text-slate-100">
+            <option value="featured">По подборке</option>
+            <option value="price-asc">Сначала дешевле</option>
+            <option value="price-desc">Сначала дороже</option>
+            <option value="name">По названию</option>
+          </select>
+        </label>
+        {hasFilters && <button type="button" className="ghost self-end text-sm" onClick={resetFilters}>Сбросить фильтры</button>}
+      </div>
+
       {showSections ? (
         <div className="space-y-12">
           {SECTIONS.map(({ key, title }) => {
@@ -134,7 +190,7 @@ export default function CasesPage({ cardProps }) {
           <button
             type="button"
             className="ghost text-sm"
-            onClick={() => { setQuery(''); setCategory('all'); }}
+            onClick={resetFilters}
           >
             Сбросить фильтры
           </button>

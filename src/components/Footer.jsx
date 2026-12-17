@@ -1,4 +1,4 @@
-import { ShieldCheck, Star, UserRound } from 'lucide-react';
+import { LifeBuoy, ShieldCheck, Star, UserRound } from 'lucide-react';
 
 const features = [
   [ShieldCheck, 'Прозрачные шансы', 'Вероятности видны в содержимом каждого кейса.'],
@@ -6,7 +6,7 @@ const features = [
   [Star, 'Тренировочные режимы', 'Дуэли с ботами и опросы.'],
 ];
 
-export default function Footer() {
+export default function Footer({ onSupport }) {
   return <footer className="relative border-t border-white/10 bg-slate-950/40">
     <div className="max-w-7xl mx-auto px-4 pt-8 pb-6">
       <div className="grid sm:grid-cols-3 gap-5">
@@ -15,6 +15,9 @@ export default function Footer() {
           <div><h2 className="font-bold text-sm">{title}</h2><p className="caption mt-1">{description}</p></div>
         </div>)}
       </div>
+      <button type="button" className="ghost mt-6 inline-flex items-center gap-2 text-sm" onClick={onSupport}>
+        <LifeBuoy size={16} aria-hidden="true" /> Форма поддержки
+      </button>
       <p className="caption mt-6 pt-5 border-t border-white/10">B-SITE · Frost Season · Демонстрация без реальных платежей и ставок</p>
     </div>
   </footer>;

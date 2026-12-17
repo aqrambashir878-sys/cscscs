@@ -71,7 +71,7 @@ export default function HomePage({ onNavigate, cardProps, onCase }) {
 
     <section>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-black">Популярные кейсы</h2>
+        <h2 className="text-2xl font-black">Подборка кейсов</h2>
         <button className="flex items-center gap-2 text-sm text-cyan-200" onClick={() => onNavigate('cases')}>
           Все кейсы <ArrowRight size={16} />
         </button>

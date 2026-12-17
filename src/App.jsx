@@ -54,6 +54,19 @@ function readServerProfile(data) {
   };
 }
 
+function favoritesStorageKey(profileId) {
+  return `bsite-favorite-cases:${profileId}`;
+}
+
+function readFavoriteCases(profileId) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(favoritesStorageKey(profileId)) ?? '[]');
+    return Array.isArray(saved) ? saved.filter(id => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 function newQuiz(date = dayKey()) {
   const ids = pickQuestions(QUESTIONS.map((_, index) => index), 5);
   return { date, ids, answers: [], selected: null };
@@ -66,11 +79,19 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   const [viewedUserId, setViewedUserId] = useState(null);
   const [room, setRoom] = useState(null);
   const refreshedRoom = useRef(null);
-  const [favorites, setFavorites] = useState([]);
+  const [favorites, setFavorites] = useState(() => readFavoriteCases(profile.id));
   const [level, setLevel] = useState(1);
   const [quiz, setQuiz] = useState(newQuiz);
   const quizClaims = useRef(new Map());
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(favoritesStorageKey(profile.id), JSON.stringify(favorites));
+    } catch {
+      // Favorites remain available for the current session when storage is disabled.
+    }
+  }, [favorites, profile.id]);
 
   function scrollTop() {
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
@@ -182,7 +203,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
           : screens[page]}
       </AnimatePresence>
     </main>
-    <Footer />
+    <Footer onSupport={() => navigate('support')} />
     <AnimatePresence>
       {depositOpen && <DepositModal onClose={() => setDepositOpen(false)} onSupport={() => {
         setDepositOpen(false);
