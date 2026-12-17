@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Pause, Play, Radio } from 'lucide-react';
 import { RARITIES } from '../data';
-import { getRecentDrops } from '../utils/api';
+import { getDropsFeed } from '../utils/api';
+import { normalizeSkin } from '../utils/skin';
 
 const REFRESH_MS = 18000;
 
@@ -22,7 +23,7 @@ export default function LiveDrops() {
       pending = true;
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
-        const recent = await getRecentDrops(signal);
+        const recent = await getDropsFeed(signal);
         if (!controller.signal.aborted) {
           setDrops(recent);
           setFailed(false);
@@ -58,11 +59,13 @@ export default function LiveDrops() {
               style={animated ? { animationPlayState: paused ? 'paused' : 'running' } : undefined}>
               {(animated ? [false, true] : [false]).map(copy => (
                 <ul className="flex shrink-0" key={String(copy)} aria-hidden={copy || undefined}>
-                  {drops.map(({ id, user, skin }) => {
+                  {drops.map(({ id, username, skin: rawSkin }) => {
+                    const skin = normalizeSkin(rawSkin);
+                    if (!skin) return null;
                     const color = RARITIES[skin.rarity]?.color ?? RARITIES.consumer.color;
                     return (
                       <li className="drop-item" key={id} style={{ borderColor: color + '55' }}>
-                        <span className="text-slate-400">{user.username} выбил{' '}</span>
+                        <span className="text-slate-400">{username} выбил{' '}</span>
                         <span style={{ color }}>{skin.gun} | {skin.name}</span>
                       </li>
                     );

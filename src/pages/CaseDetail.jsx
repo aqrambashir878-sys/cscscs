@@ -70,6 +70,10 @@ export default function CaseDetail({ chosen, pending, balance, onBack, onOpen })
       <strong>{[spin.skin.gun, spin.skin.name].filter(Boolean).join(' | ')}</strong>
     </motion.div>}
     <h2 className="my-6 text-2xl font-black">Содержимое кейса</h2>
+    <p className="caption mb-4 max-w-3xl">
+      В каталоге вес выпадения каждого предмета обратно пропорционален его значению <code>chance</code>.
+      Процент рассчитывается как доля этого веса в сумме весов предметов кейса и показывается рядом с каждым предметом.
+    </p>
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {chosen.skins.map(skin => <div key={skin.id}><SkinTile skin={skin} />
         <p className="caption mt-2 text-center">{((1 / skin.chance) / totalWeight).toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 2 })}</p></div>)}

@@ -64,13 +64,13 @@ function serverRoom(result, caseId) {
     || typeof userWon !== 'boolean';
   if (malformed) throw new Error('Сервер не вернул полный результат дуэли. Проверьте игровой баланс.');
 
-  const userSkins = userDrops.map(drop => normalizeSkin(drop?.skin ?? drop));
-  const botSkins = botDrops.map(drop => normalizeSkin(drop?.skin ?? drop));
+  const userSkins = userDrops.map(normalizeSkin);
+  const botSkins = botDrops.map(normalizeSkin);
   if (userSkins.some(skin => !skin) || botSkins.some(skin => !skin)) {
     throw new Error('Не удалось показать выпавшие предметы. Проверьте игровой баланс.');
   }
 
-  return { id: result.matchId, caseId, userSkins, botSkins, userScore, botScore, userWon, server: true };
+  return { id: `${caseId}:${Date.now()}`, caseId, userSkins, botSkins, userScore, botScore, userWon, server: true };
 }
 
 function DuelsLobby({ onMatch, onCreateDuel, name, balance, pending }) {

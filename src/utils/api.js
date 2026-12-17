@@ -135,9 +135,8 @@ export function sellAllSkins(token) {
 
 export async function getHistory(token, signal = AbortSignal.timeout(15000)) {
   const data = await request('profile/history', { token, signal, allowArray: true });
-  const history = Array.isArray(data) ? data : data.history ?? data.items;
-  if (!Array.isArray(history)) throw new ApiError('Сервер не вернул историю дропов.');
-  return history;
+  if (!Array.isArray(data)) throw new ApiError('Сервер не вернул историю дропов.');
+  return data;
 }
 
 export function saveTradeUrl(token, url) {
@@ -160,12 +159,6 @@ export function claimQuizReward(token, tokens) {
   });
 }
 
-export async function getRecentDrops(signal = AbortSignal.timeout(15000)) {
-  const drops = await request('drops/recent', { signal, allowArray: true });
-  if (!Array.isArray(drops)) throw new ApiError('Сервер не вернул список дропов.');
-  return drops;
-}
-
 export async function getOnline(signal = AbortSignal.timeout(15000)) {
   const data = await request('online', { signal });
   const online = Number(data.online);
@@ -176,8 +169,7 @@ export async function getOnline(signal = AbortSignal.timeout(15000)) {
 }
 
 export async function getDropsFeed(signal = AbortSignal.timeout(15000)) {
-  const data = await request('drops/feed', { signal, allowArray: true });
-  const feed = Array.isArray(data) ? data : data.feed ?? data.drops ?? data.items;
+  const feed = await request('drops/feed', { signal, allowArray: true });
   if (!Array.isArray(feed)) throw new ApiError('Сервер вернул ленту в неожиданном формате.');
   return feed;
 }

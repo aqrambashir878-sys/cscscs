@@ -32,24 +32,34 @@ function toAmount(value) {
 }
 
 function readServerProfile(data) {
-  const account = data.user ?? data;
-  const name = account.username ?? account.name;
+  const account = data;
+  const name = account.username;
   if (typeof name !== 'string' || !name.trim()) {
     throw new ApiError('Сервер не вернул имя пользователя.');
   }
   return {
     id: account.id ?? name,
     name,
-    bestDropId: account.bestDropId ?? account.bestDrop?.id ?? null,
-    bestDrop: normalizeSkin(account.bestDrop),
+    bestDropId: account.bestDropId ?? null,
     favoriteCase: account.favoriteCase ?? null,
     tradeUrl: account.tradeUrl ?? '',
-    bc: toAmount(account.bc ?? account.balance ?? account.balance_bc),
-    tokens: toAmount(account.tokens ?? account.token_balance),
+    bc: toAmount(account.bc),
+    tokens: toAmount(account.tokens),
+    inventoryAvailable: Array.isArray(account.inventory),
+    inventoryCount: Array.isArray(account.inventory) ? account.inventory.length : null,
+    inventoryValue: Array.isArray(account.inventory) && account.inventory.every(item => {
+      const value = item?.skin?.value;
+      return value != null && Number.isFinite(Number(value));
+    })
+      ? account.inventory.reduce((sum, item) => sum + Number(item.skin.value), 0)
+      : null,
     inventory: Array.isArray(account.inventory)
       ? account.inventory.flatMap(item => {
         const skin = normalizeSkin(item?.skin);
-        return skin ? [{ id: item.id ?? null, skin }] : [];
+        if (!skin) return [];
+        const rawValue = item.skin.value;
+        const value = rawValue != null && Number.isFinite(Number(rawValue)) ? Number(rawValue) : null;
+        return [{ id: item.id ?? null, skin, value }];
       }) : [],
   };
 }
@@ -293,30 +303,23 @@ export default function App() {
     const release = beginBalanceRequest();
     try {
       const result = await openCase(caseId, token);
-      const bc = toAmount(result.balance ?? result.bc ?? result.newBalance);
-      const skin = normalizeSkin(result.skin ?? result.inventoryItem?.skin);
-      const entry = result.inventoryItem;
-      const inventorySkin = normalizeSkin(entry?.skin);
+      const bc = toAmount(result.balance ?? result.newBalance);
+      const skin = normalizeSkin(result.skin);
       setProfile(current => current && {
         ...current,
         bc: bc ?? current.bc,
-        inventory: entry?.id != null && inventorySkin
-          ? [...current.inventory.filter(item => item.id !== entry.id), { id: entry.id, skin: inventorySkin }]
-          : current.inventory,
       });
 
       let inventoryStale = false;
-      if (entry?.id == null || !inventorySkin || bc == null) {
-        try {
-          const updated = await getMe(token);
-          setProfile(readServerProfile(updated));
-        } catch (failure) {
-          if (failure.status === 401) {
-            expireSession();
-            return null;
-          }
-          inventoryStale = true;
+      try {
+        const updated = await getMe(token);
+        setProfile(readServerProfile(updated));
+      } catch (failure) {
+        if (failure.status === 401) {
+          expireSession();
+          return null;
         }
+        inventoryStale = true;
       }
       if (!skin) throw new ApiError('Сервер подтвердил открытие, но не вернул данные предмета.');
       return { skin, inventoryStale };
@@ -372,10 +375,14 @@ export default function App() {
 
     try {
       const result = await (sellAll ? sellAllSkins(token) : sellSkin(token, inventoryId));
-      const bc = toAmount(result.newBalance ?? result.balance ?? result.bc ?? result.user?.bc ?? result.user?.balance);
+      const bc = toAmount(result.newBalance);
       setProfile(current => current && {
         ...current,
         bc,
+        inventoryCount: current.inventoryCount == null ? null : sellAll
+          ? 0 : Math.max(0, current.inventoryCount - Number(current.inventory.some(item => item.id === inventoryId))),
+        inventoryValue: current.inventoryValue == null ? null : sellAll
+          ? 0 : current.inventoryValue - (current.inventory.find(item => item.id === inventoryId)?.value ?? 0),
         inventory: sellAll ? [] : current.inventory.filter(item => item.id !== inventoryId),
       });
       if (bc != null) return { balanceUpdated: true };

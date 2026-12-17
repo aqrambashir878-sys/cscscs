@@ -26,12 +26,11 @@ async function claimDailyReward(date, accountId, reward, onRewardClaimed, onSess
       // Сервер уже подтвердил начисление. Текущий сеанс запомнит ответ.
     }
 
-    let total = result.newTokens ?? result.tokens ?? result.user?.tokens;
+    let total = result.newTokens;
     if (total == null) {
       try {
         const updated = await getMe(token);
-        const account = updated.user ?? updated;
-        total = account.tokens ?? account.token_balance;
+        total = updated.tokens;
       } catch (failure) {
         if (failure.status === 401) throw failure;
       }

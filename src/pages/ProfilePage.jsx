@@ -18,9 +18,7 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeS
 const placeholder = '/assets/skin-placeholder.png';
 
 function dropSkin(entry) {
-  return normalizeSkin(entry?.skin)
-    ?? normalizeSkin(entry?.skinId)
-    ?? normalizeSkin({ id: entry?.skinId, name: entry?.skinName ?? entry?.name, gun: entry?.gun, image: entry?.image });
+  return normalizeSkin(entry?.skin);
 }
 
 function DropThumb({ image, name }) {
@@ -47,16 +45,18 @@ function DropHistory({ history, loading, error, onRetry }) {
       {history.map((entry, index) => {
         const skin = dropSkin(entry);
         const name = [skin?.gun, skin?.name].filter(Boolean).join(' · ') || 'Предмет';
-        const rawSource = entry?.source ?? entry?.sourceType ?? entry?.type ?? '';
-        const source = { case: 'Кейс', duel: 'Дуэль' }[String(rawSource).toLowerCase()] ?? (rawSource || '—');
-        const rawDate = entry?.createdAt ?? entry?.date ?? entry?.timestamp;
+        const rawSource = entry?.source ?? '';
+        const sourceLabel = { case: 'Кейс', duel: 'Дуэль' }[String(rawSource).toLowerCase()] ?? (rawSource || '—');
+        const caseName = entry?.caseId == null ? null
+          : CASES.find(item => item.id === entry.caseId)?.name ?? String(entry.caseId);
+        const rawDate = entry?.createdAt;
         const date = rawDate != null ? new Date(rawDate) : null;
-        const value = entry?.price ?? entry?.value ?? skin?.value;
+        const value = entry?.value;
         return (
           <li key={entry?.id ?? index} className="glass flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-3">
               <DropThumb key={skin?.image} image={skin?.image} name={name} />
-              <div><p className="text-sm font-bold">{name}</p><p className="caption">{String(source)}</p></div>
+              <div><p className="text-sm font-bold">{name}</p><p className="caption">{String(sourceLabel)}{caseName ? ` · ${caseName}` : ''}</p></div>
             </div>
             <div className="text-right">
               <p className="font-bold">{value != null && Number.isFinite(Number(value)) ? fmt(Number(value)) + ' ₽' : '—'}</p>
@@ -82,14 +82,13 @@ function isSteamTradeUrl(url) {
   }
 }
 
-function ProfileStats({ bestDrop, favoriteCase, tradeUrl, token, onSaved, onSessionExpired }) {
+function ProfileStats({ bestDrop, favoriteCase, summary, tradeUrl, token, onSaved, onSessionExpired }) {
   const [url, setUrl] = useState(tradeUrl);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
   const request = useRef(false);
-  const caseId = typeof favoriteCase === 'object' ? favoriteCase?.id : favoriteCase;
-  const caseName = favoriteCase?.name ?? CASES.find(item => item.id === caseId)?.name
-    ?? (typeof favoriteCase === 'string' ? favoriteCase : null);
+  const caseName = favoriteCase == null ? null
+    : CASES.find(item => item.id === favoriteCase)?.name ?? String(favoriteCase);
 
   async function submit(event) {
     event.preventDefault();
@@ -103,8 +102,8 @@ function ProfileStats({ bestDrop, favoriteCase, tradeUrl, token, onSaved, onSess
     setSaving(true);
     setNotice(null);
     try {
-      const result = await saveTradeUrl(token, value);
-      onSaved(result.tradeUrl ?? result.user?.tradeUrl ?? value);
+      await saveTradeUrl(token, value);
+      onSaved(value);
       setNotice({ error: false, text: 'Ссылка на обмен сохранена.' });
     } catch (failure) {
       if (failure.status === 401) onSessionExpired();
@@ -117,14 +116,22 @@ function ProfileStats({ bestDrop, favoriteCase, tradeUrl, token, onSaved, onSess
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <section className="glass p-5">
+      {summary.length > 0 && <section className="glass p-5 sm:col-span-2">
+        <h2 className="mb-4 text-lg font-black">Сводка</h2>
+        <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          {summary.map(({ label, value }) => <div key={label}>
+            <dt className="caption">{label}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{value}</dd>
+          </div>)}
+        </dl>
+      </section>}
+      {bestDrop && <section className="glass p-5">
         <h2 className="mb-3 text-lg font-black">Лучший дроп</h2>
-        {bestDrop ? <SkinTile skin={bestDrop} /> : <p className="caption">Пока нет данных о лучшем дропе</p>}
-      </section>
-      <section className="glass p-5">
+        <SkinTile skin={bestDrop} />
+      </section>}
+      {caseName && <section className="glass p-5">
         <h2 className="mb-3 text-lg font-black">Любимый кейс</h2>
-        <p className={caseName ? 'font-semibold' : 'caption'}>{caseName || 'Пока нет любимого кейса'}</p>
-      </section>
+        <p className="font-semibold">{caseName}</p>
+      </section>}
       <form className="glass p-5 sm:col-span-2" onSubmit={submit} aria-busy={saving}>
         <label className="block font-bold">Trade URL
           <input type="url" required value={url} onChange={event => {
@@ -146,17 +153,25 @@ export default function ProfilePage({ profile, token, pending, onSell, onTradeUr
   const { id, name, bc, tokens, inventory, bestDropId, favoriteCase, tradeUrl } = profile;
   const [tab, setTab] = useState('inventory');
   const [history, setHistory] = useState([]);
+  const [historyAvailable, setHistoryAvailable] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const tabRefs = useRef([]);
-  const knownBest = profile.bestDrop ?? normalizeSkin(bestDropId)
+  const knownBest = normalizeSkin(bestDropId)
     ?? inventory.find(item => bestDropId != null && String(item.skin.id) === String(bestDropId))?.skin;
-  const needsHistory = tab === 'history' || (tab === 'stats' && bestDropId != null && !knownBest);
-  const bestDrop = knownBest ?? dropSkin(history.find(item => {
-    const skinId = item?.skin?.id ?? item?.skinId;
-    return bestDropId != null && String(skinId ?? item?.id) === String(bestDropId);
-  }));
+  const needsHistory = tab === 'history' || tab === 'stats';
+  const bestDrop = knownBest ?? dropSkin(history.find(item =>
+    bestDropId != null && String(item?.skin?.id) === String(bestDropId)));
+  const summary = [];
+  if (profile.inventoryAvailable) summary.push({ label: 'Предметов в инвентаре', value: fmt(profile.inventoryCount) });
+  if (profile.inventoryValue != null) summary.push({ label: 'Стоимость инвентаря', value: `${fmt(profile.inventoryValue)} ₽` });
+  if (bestDropId != null) summary.push({ label: 'Лучший дроп', value: bestDrop ? [bestDrop.gun, bestDrop.name].filter(Boolean).join(' | ') : String(bestDropId) });
+  if (favoriteCase != null) {
+    const favoriteName = CASES.find(item => item.id === favoriteCase)?.name ?? String(favoriteCase);
+    summary.push({ label: 'Любимый кейс', value: favoriteName });
+  }
+  if (historyAvailable) summary.push({ label: 'Записей в истории', value: fmt(history.length) });
 
   useEffect(() => {
     if (!needsHistory || !token) return;
@@ -167,7 +182,10 @@ export default function ProfilePage({ profile, token, pending, onSell, onTradeUr
     setHistoryError('');
 
     getHistory(token, controller.signal).then(result => {
-      if (active) setHistory(result);
+      if (active) {
+        setHistory(result);
+        setHistoryAvailable(true);
+      }
     }).catch(failure => {
       if (!active) return;
       if (failure.status === 401) onSessionExpired();
@@ -276,7 +294,7 @@ export default function ProfilePage({ profile, token, pending, onSell, onTradeUr
         </>}
         {tab === 'history' && <DropHistory history={history} loading={loadingHistory} error={historyError}
           onRetry={() => setHistoryAttempt(attempt => attempt + 1)} />}
-        {tab === 'stats' && <ProfileStats bestDrop={bestDrop} favoriteCase={favoriteCase} tradeUrl={tradeUrl}
+        {tab === 'stats' && <ProfileStats bestDrop={bestDrop} favoriteCase={favoriteCase} summary={summary} tradeUrl={tradeUrl}
           token={token} onSaved={onTradeUrlSaved} onSessionExpired={onSessionExpired} />}
       </div>
 

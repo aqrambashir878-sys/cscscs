@@ -2,26 +2,30 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ImageOff, UserRound } from 'lucide-react';
 import SkinTile from '../components/SkinTile';
+import { CASES } from '../data';
 import { getUser } from '../utils/api';
 import { normalizeSkin } from '../utils/skin';
 import { rise } from '../utils/format';
 
-function parseProfile(data, userId) {
-  const account = data.user ?? data.profile ?? data;
-  const inventory = account.inventory ?? account.items ?? account.skins ?? [];
-  const normalizedInventory = Array.isArray(inventory)
-    ? inventory.flatMap(entry => {
-      const skin = normalizeSkin(entry?.skin ?? entry);
-      return skin ? [{ key: entry?.id ?? skin.id, skin }] : [];
-    })
-    : [];
-
+function parseProfile(data) {
+  const inventoryAvailable = Array.isArray(data.inventory);
+  const normalizedInventory = inventoryAvailable
+    ? data.inventory.flatMap((entry, index) => {
+      const skin = normalizeSkin(entry?.skin);
+      return skin ? [{ key: entry?.id ?? index, skin }] : [];
+    }) : [];
+  const bestDropId = data.bestDropId ?? null;
+  const bestDrop = bestDropId == null
+    ? null
+    : normalizeSkin(bestDropId)
+      ?? normalizedInventory.find(entry => String(entry.skin.id) === String(bestDropId))?.skin;
   return {
-    name: account.username ?? account.name ?? `Игрок ${userId}`,
-    createdAt: account.createdAt ?? account.registeredAt ?? account.registrationDate ?? account.created_at ?? null,
-    bestDrop: normalizeSkin(account.bestDrop?.skin ?? account.bestDrop)
-      ?? normalizeSkin(account.best_drop)
-      ?? normalizeSkin(account.bestDropId),
+    name: data.username ?? 'Игрок',
+    createdAt: data.createdAt ?? null,
+    bestDropId,
+    bestDrop,
+    favoriteCase: data.favoriteCase ?? null,
+    inventoryAvailable,
     inventory: normalizedInventory,
   };
 }
@@ -46,7 +50,7 @@ export default function PublicProfilePage({ userId, onBack }) {
 
     getUser(userId, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]))
       .then(data => {
-        if (!controller.signal.aborted) setProfile(parseProfile(data, userId));
+        if (!controller.signal.aborted) setProfile(parseProfile(data));
       })
       .catch(failure => {
         if (controller.signal.aborted) return;
@@ -72,18 +76,23 @@ export default function PublicProfilePage({ userId, onBack }) {
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Профиль игрока</p>
                 <h1 className="mt-1 break-words text-3xl font-black text-white">{profile.name}</h1>
-                <p className="mt-2 text-sm text-slate-400">{formatRegistrationDate(profile.createdAt)}</p>
+                {profile.createdAt != null && <p className="mt-2 text-sm text-slate-400">{formatRegistrationDate(profile.createdAt)}</p>}
               </div>
             </section>
 
-            <section className="glass p-5 sm:p-6">
+            {profile.bestDropId != null && <section className="glass p-5 sm:p-6">
               <h2 className="mb-4 text-xl font-bold">Лучший дроп</h2>
               {profile.bestDrop
                 ? <div className="max-w-xs"><SkinTile skin={profile.bestDrop} /></div>
-                : <p className="text-sm text-slate-400">Лучший дроп не указан.</p>}
-            </section>
+                : <p className="text-sm text-slate-400">ID предмета: {String(profile.bestDropId)}</p>}
+            </section>}
 
-            <section className="glass p-5 sm:p-6">
+            {profile.favoriteCase != null && <section className="glass p-5 sm:p-6">
+              <h2 className="mb-3 text-xl font-bold">Любимый кейс</h2>
+              <p>{CASES.find(item => item.id === profile.favoriteCase)?.name ?? String(profile.favoriteCase)}</p>
+            </section>}
+
+            {profile.inventoryAvailable && <section className="glass p-5 sm:p-6">
               <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xl font-bold">Инвентарь</h2>
                 <span className="text-xs tabular-nums text-slate-400">Предметов — {profile.inventory.length}</span>
@@ -97,7 +106,7 @@ export default function PublicProfilePage({ userId, onBack }) {
                   <ImageOff size={17} aria-hidden="true" /> Инвентарь пуст.
                 </div>
               )}
-            </section>
+            </section>}
           </motion.div>
         ) : error ? (
           <motion.section key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass p-8 text-center">

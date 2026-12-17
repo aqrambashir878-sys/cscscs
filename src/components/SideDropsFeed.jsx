@@ -3,40 +3,40 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Gift, ImageOff, Package, Radio, Swords } from 'lucide-react';
 import { CASES } from '../data';
 import { fmt } from '../utils/format';
+import { normalizeSkin } from '../utils/skin';
 import { getDropsFeed } from '../utils/api';
 
 const REFRESH_MS = 15000;
 const MAX_DROPS = 15;
 
 function readDrop(drop) {
-  const user = drop?.user ?? drop?.player ?? {};
-  const skin = drop?.skin ?? drop?.item ?? {};
-  const source = String(drop?.source ?? drop?.sourceType ?? drop?.type ?? '').toLowerCase().replace(/[-_\s]/g, '');
-  const caseId = drop?.caseId ?? drop?.case?.id;
-  const caseName = drop?.case?.name ?? CASES.find(item => item.id === caseId)?.name ?? caseId;
-  const rawPrice = drop?.price ?? drop?.value ?? skin.value ?? skin.price;
+  const skin = normalizeSkin(drop?.skin);
+  const source = String(drop?.source ?? '').toLowerCase();
+  const caseId = drop?.caseId;
+  const caseName = CASES.find(item => item.id === caseId)?.name ?? caseId;
+  const rawPrice = drop?.skin?.value;
   const price = Number(rawPrice);
 
   return {
     id: drop?.id,
-    userId: user.id ?? drop?.userId ?? drop?.playerId ?? null,
-    username: String(user.username ?? user.name ?? drop?.username ?? drop?.playerName ?? 'Игрок'),
-    image: skin.image ?? skin.imageUrl ?? drop?.image ?? '',
-    gun: skin.gun ?? skin.weapon?.name ?? skin.weapon ?? '',
-    name: skin.name ?? '',
+    userId: drop?.userId ?? null,
+    username: String(drop?.username ?? 'Игрок'),
+    image: skin?.image ?? '',
+    gun: skin?.gun ?? '',
+    name: skin?.name ?? '',
     price: Number.isFinite(price) ? `${fmt(price)} ₽` : '— ₽',
     source,
     origin: source === 'duel' ? 'Дуэль 1×1'
-      : source === 'bonus' || source === 'dailybonus' ? 'Ежедневный бонус'
+      : source === 'bonus' ? 'Ежедневный бонус'
         : `Выбито из кейса: ${caseName || 'Кейс'}`,
-    createdAt: drop?.createdAt ?? drop?.timestamp ?? null,
+    createdAt: drop?.createdAt ?? null,
   };
 }
 
 function sortNewest(drops) {
   return [...drops].sort((a, b) => {
-    const timeA = Date.parse(a?.createdAt ?? a?.timestamp ?? '') || 0;
-    const timeB = Date.parse(b?.createdAt ?? b?.timestamp ?? '') || 0;
+    const timeA = Date.parse(a?.createdAt ?? '') || 0;
+    const timeB = Date.parse(b?.createdAt ?? '') || 0;
     if (timeA !== timeB) return timeB - timeA;
     return Number(b?.id ?? 0) - Number(a?.id ?? 0);
   }).slice(0, MAX_DROPS);
