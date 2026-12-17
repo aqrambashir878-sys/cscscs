@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Search } from 'lucide-react';
 import { CASES, CATEGORIES } from '../data';
 import CaseCard from '../components/CaseCard';
 
@@ -72,28 +73,38 @@ export default function CasesPage({ cardProps }) {
         <p className="caption mt-3">Кейсы открываются за игровые баллы (₽).</p>
       </section>
 
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-4" aria-label="Категории кейсов">
-        {filters.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setCategory(id)}
-            aria-pressed={category === id}
-            className={`ghost shrink-0 ${category === id ? 'filter-active' : ''}`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="relative mb-4">
+        <div
+          className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(90deg,transparent,black_1rem,black_calc(100%_-_1rem),transparent)]"
+          aria-label="Категории кейсов"
+        >
+          {filters.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setCategory(id)}
+              aria-pressed={category === id}
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${category === id
+                ? 'border-cyan-300/70 bg-cyan-300/15 text-cyan-100 shadow-[0_0_18px_rgba(103,232,249,0.12)]'
+                : 'ghost text-slate-300 hover:border-cyan-200/40 hover:text-white'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <input
-        type="search"
-        aria-label="Поиск кейса"
-        value={query}
-        onChange={event => setQuery(event.target.value)}
-        placeholder="Поиск кейса"
-        className="ghost w-full mb-6"
-      />
+      <div className="relative mb-6">
+        <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          type="search"
+          aria-label="Поиск кейса"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="Поиск кейса"
+          className="ghost w-full pl-11"
+        />
+      </div>
 
       {showSections ? (
         <div className="space-y-12">
@@ -102,9 +113,13 @@ export default function CasesPage({ cardProps }) {
             if (!list.length) return null;
             return (
               <section key={key} aria-label={title}>
-                <header className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
-                  <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
-                  <span className="text-sm tabular-nums text-slate-300">Предметов — {list.length}</span>
+                <header className="mb-6 text-center">
+                  <div className="flex items-center gap-4">
+                    <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-slate-500/60" />
+                    <h2 className="text-sm font-medium uppercase tracking-[0.28em] text-slate-300">{title}</h2>
+                    <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-slate-500/60" />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">Предметов — {list.length}</p>
                 </header>
                 <Grid list={list} cardProps={cardProps} />
               </section>
@@ -114,7 +129,16 @@ export default function CasesPage({ cardProps }) {
       ) : items.length ? (
         <Grid list={items} cardProps={cardProps} />
       ) : (
-        <p className="glass caption p-6">Кейсы не найдены.</p>
+        <section className="glass flex flex-col items-center gap-4 p-8 text-center" aria-live="polite">
+          <p className="text-sm text-slate-300">Ничего не найдено</p>
+          <button
+            type="button"
+            className="ghost text-sm"
+            onClick={() => { setQuery(''); setCategory('all'); }}
+          >
+            Сбросить фильтры
+          </button>
+        </section>
       )}
     </motion.div>
   );
