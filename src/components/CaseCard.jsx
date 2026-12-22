@@ -1,32 +1,8 @@
-import { useState } from 'react';
-import { Heart, ImageIcon } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
+import CaseIllustration from './CaseIllustration';
 import { CATEGORIES } from '../data';
 import { fmt } from '../utils/format';
-
-function CaseArtwork({ caseData }) {
-  const [failed, setFailed] = useState(false);
-  const src = caseData.caseImage;
-
-  if (!src || failed) {
-    return (
-      <div className="my-3 flex h-36 w-full shrink-0 items-center justify-center gap-2 text-sm text-slate-300 sm:h-40">
-        <ImageIcon size={17} aria-hidden="true" />
-        Арт в подготовке
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="mx-auto my-3 h-36 w-full shrink-0 object-contain object-center sm:h-40"
-    />
-  );
-}
 
 export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, profile }) {
   const insufficientFunds = Number.isFinite(profile?.bc) && caseData.price > profile.bc;
@@ -69,7 +45,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, pro
       </div>
 
       <button type="button" className="mt-2 flex w-full flex-1 flex-col text-left disabled:opacity-100" onClick={onOpen} disabled={insufficientFunds}>
-        <CaseArtwork key={caseData.id} caseData={caseData} />
+        <div className="my-3 w-full shrink-0"><CaseIllustration caseData={caseData} /></div>
         <h3 className="line-clamp-2 text-[1.7rem] font-bold leading-tight tracking-tight text-white sm:text-[2rem]">
           {caseData.name}
         </h3>
