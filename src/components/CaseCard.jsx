@@ -4,7 +4,7 @@ import CaseIllustration from './CaseIllustration';
 import { CATEGORIES } from '../data';
 import { fmt } from '../utils/format';
 
-export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, profile }) {
+export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, profile, compact = false }) {
   const insufficientFunds = Number.isFinite(profile?.bc) && caseData.price > profile.bc;
 
   return (
@@ -17,7 +17,7 @@ export default function CaseCard({ caseData, onOpen, isFavorite, onFavorite, pro
       whileHover={insufficientFunds ? undefined : { y: -4 }}
       transition={{ type: 'tween', duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       aria-disabled={insufficientFunds || undefined}
-      className={`group relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6 ${insufficientFunds ? 'cursor-not-allowed opacity-50' : ''}`}
+      className={`case-card ${compact ? 'case-card--compact' : ''} group relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-3xl border bg-white/[0.045] p-5 backdrop-blur-xl [overflow-wrap:anywhere] sm:p-6 ${insufficientFunds ? 'cursor-not-allowed opacity-50' : ''}`}
     >
       <div
         aria-hidden="true"

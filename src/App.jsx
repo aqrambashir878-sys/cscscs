@@ -186,6 +186,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   cardProps={cardProps}
   onNavigate={navigate}
   onCase={openCase}
+  onViewUser={viewUser}
 />,
     cases: selectedCase
       ? <CaseDetail key={selectedCase.id} chosen={selectedCase} pending={balancePending} balance={profile.bc}
@@ -205,15 +206,17 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   return <>
     <Header page={page} profile={profile} onNavigate={navigate} onViewUser={viewUser}
       onLogout={onLogout} onDeposit={() => setDepositOpen(true)} />
-    <LiveDrops />
-    <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16 xl:pl-64">
+    {page !== 'home' && <LiveDrops />}
+    <main id="main-content" tabIndex={-1} className={page === 'home'
+      ? 'site-main site-main-home'
+      : 'site-main relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16 xl:pl-64'}>
       <AnimatePresence mode="wait">
         {viewedUserId != null
           ? <PublicProfilePage key={`public-profile-${viewedUserId}`} userId={viewedUserId} onBack={closeViewedUser} />
           : screens[page]}
       </AnimatePresence>
     </main>
-    <Footer onSupport={() => navigate('support')} />
+    <Footer compact={page === 'home'} onSupport={() => navigate('support')} />
     <AnimatePresence>
       {depositOpen && <DepositModal onClose={() => setDepositOpen(false)} onSupport={() => {
         setDepositOpen(false);
@@ -426,7 +429,7 @@ export default function App() {
           onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onSell={sellInventory} onRewardClaimed={updateQuizTokens} onSessionExpired={expireSession}
           onTradeUrlSaved={tradeUrl => setProfile(current => current && { ...current, tradeUrl })} onLogout={logout} /> : <>
           <Header onLogin={!token ? () => setAuthOpen(true) : undefined} />
-          <main className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">
+          <main id="main-content" tabIndex={-1} className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">
             <AnimatePresence mode="wait">
               {waiting ? (
                 <ProfileSkeleton key="loading" />

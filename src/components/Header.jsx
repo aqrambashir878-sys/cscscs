@@ -1,139 +1,115 @@
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Diamond, Gem, LogIn, LogOut, Menu, Plus, UserRound, X } from 'lucide-react';
+﻿import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, Boxes, Gem, LayoutGrid, LogIn, LogOut, Menu, Plus, Snowflake, Swords, UserRound, X, Zap } from 'lucide-react';
 import { fmt } from '../utils/format';
 import { getOnline } from '../utils/api';
 import SideDropsFeed from './SideDropsFeed';
 
-const menu = [['cases', 'Кейсы'], ['duels', 'Дуэли'], ['upgrades', 'Апгрейды'], ['quizzes', 'Опросы']];
-const lights = ['#9de9ff', '#55ffac', '#ffd687', '#ff7a91'];
-const depositClass = 'items-center gap-1.5 rounded-xl border border-emerald-300/30 bg-emerald-400/15 px-3 py-2 text-sm font-bold text-emerald-100 hover:bg-emerald-400/25';
+const navigation = [
+  ['home', 'Главная', LayoutGrid], ['cases', 'Кейсы', Boxes],
+  ['duels', 'Дуэли', Swords], ['upgrades', 'Апгрейды', Zap], ['quizzes', 'Опросы', Gem],
+];
 
 export default function Header({ page, profile, onNavigate, onLogin, onLogout, onDeposit, onViewUser }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [online, setOnline] = useState(null);
+  const [onlineFailed, setOnlineFailed] = useState(false);
   const menuButton = useRef(null);
+  const menuPanel = useRef(null);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     const controller = new AbortController();
     let pending = false;
-
-    async function refreshOnline() {
+    async function refresh() {
       if (pending) return;
       pending = true;
       try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
-        const count = await getOnline(signal);
-        if (!controller.signal.aborted) setOnline(count);
+        const count = await getOnline(AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]));
+        if (!controller.signal.aborted) { setOnline(count); setOnlineFailed(false); }
       } catch {
-        // Keep the last known count if a polling request fails.
-      } finally {
-        pending = false;
-      }
+        if (!controller.signal.aborted) setOnlineFailed(true);
+      } finally { pending = false; }
     }
-
-    void refreshOnline();
-    const timer = setInterval(refreshOnline, 30000);
-    return () => {
-      clearInterval(timer);
-      controller.abort();
-    };
+    void refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => { clearInterval(timer); controller.abort(); };
   }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
-    function closeOnEscape(event) {
-      if (event.key !== 'Escape') return;
-      setMenuOpen(false);
-      menuButton.current?.focus();
+    function dismiss(event) {
+      if (event.key === 'Escape') { setMenuOpen(false); menuButton.current?.focus(); }
+      if (event.type === 'pointerdown' && !menuPanel.current?.contains(event.target) && !menuButton.current?.contains(event.target)) setMenuOpen(false);
     }
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    function closeOnDesktop() { if (window.innerWidth >= 1328) setMenuOpen(false); }
+    document.addEventListener('keydown', dismiss);
+    document.addEventListener('pointerdown', dismiss);
+    window.addEventListener('resize', closeOnDesktop);
+    return () => {
+      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('pointerdown', dismiss);
+      window.removeEventListener('resize', closeOnDesktop);
+    };
   }, [menuOpen]);
 
   function navigate(nextPage) {
     setMenuOpen(false);
     onNavigate?.(nextPage);
   }
+  const onlineIndicator = <span className={`online-indicator ${onlineFailed ? 'is-stale' : online == null ? 'is-pending' : ''}`}
+    title={onlineFailed ? 'Не удалось обновить онлайн' : 'Пользователей онлайн'}>
+    <span className="status-dot" aria-hidden="true" /><span className="tabular-nums">{online == null ? '—' : fmt(online)}</span>
+    <span className="online-label">{onlineFailed ? 'нет связи' : 'онлайн'}</span>
+  </span>;
 
-  return (
-    <>
-    <header className="relative z-20 border-b border-sky-200/10 bg-[#07111e]/90 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-4 md:gap-3">
-        <button type="button" onClick={() => navigate('home')}
-          className="relative text-xl font-black italic tracking-tighter text-cyan-100 md:mr-2 md:text-2xl"
-          aria-label="Главная B-SITE">
-          <span className="absolute -top-2 left-2 text-sm not-italic">❄</span>
-          <span className="text-sky-300">B</span>-SITE
+  return <>
+    <header className="site-header">
+      <a className="skip-link" href="#main-content">Перейти к содержимому</a>
+      <div className="header-shell">
+        <button type="button" className="site-logo" onClick={() => navigate('home')} aria-label="Главная B-SITE">
+          <span className="logo-mark" aria-hidden="true"><Snowflake size={22} strokeWidth={2.3} /></span>
+          <span>B<span className="text-ember">-</span>SITE</span>
         </button>
-        {profile && <nav className="hidden flex-wrap gap-1 md:flex" aria-label="Главная навигация">
-          {menu.map(([key, label]) => (
-            <button type="button" key={key} onClick={() => navigate(key)}
-              aria-current={page === key ? 'page' : undefined}
-              className={`rounded-xl px-3 py-2 text-sm font-bold ${page === key
-                ? 'bg-sky-300/15 text-cyan-200 shadow-ice' : 'text-slate-300 hover:bg-slate-700/40'}`}>
-              {label}
-            </button>
-          ))}
+        {profile && <nav className="desktop-navigation" aria-label="Главная навигация">
+          {navigation.map(([id, label, Icon]) => <button key={id} type="button" className={`nav-item ${page === id ? 'is-active' : ''}`}
+            aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
+            <Icon size={16} aria-hidden="true" />{label}
+          </button>)}
         </nav>}
-        <div className="ml-auto flex flex-wrap items-center gap-1.5 md:gap-2">
-          <span role="status" aria-label={`Онлайн: ${online ?? '—'}`} title={`Сейчас онлайн: ${online ?? '—'}`}
-            className="ghost flex items-center gap-2 whitespace-nowrap px-2 py-2 text-xs md:px-3 md:text-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" aria-hidden="true" />
-            <span className="hidden text-slate-300 md:inline">Онлайн</span>
-            <span className="font-bold tabular-nums text-emerald-100">{online ?? '—'}</span>
-          </span>
+        <div className="header-account">
+          <div className="header-online">{onlineIndicator}</div>
           {profile ? <>
-            <span className="ghost flex items-center gap-1 whitespace-nowrap px-2 text-xs md:gap-2 md:px-4 md:text-sm" title="Игровые рубли">
-              <Diamond size={17} className="text-sky-300" aria-hidden="true" /> {profile.bc == null ? '—' : fmt(profile.bc)} ₽
-            </span>
-            <button type="button" onClick={onDeposit} className={`hidden md:flex ${depositClass}`}>
-              <Plus size={16} aria-hidden="true" /> Пополнить
-            </button>
-            <span className="ghost hidden items-center gap-2 text-sm md:flex"><Gem size={17} className="text-token" /> {profile.tokens == null ? '—' : fmt(profile.tokens)} Tokens</span>
-            <button type="button" className="ghost flex items-center gap-2 px-2 text-sm md:px-4" onClick={() => navigate('profile')}
-              aria-label="Профиль" aria-current={page === 'profile' ? 'page' : undefined}>
-              <UserRound size={17} aria-hidden="true" /><span className="hidden md:inline">Профиль</span>
-            </button>
-            <button type="button" className="ghost hidden items-center gap-2 text-sm md:flex" onClick={onLogout}><LogOut size={17} /> Выйти</button>
-            <button ref={menuButton} type="button" className="ghost p-2 md:hidden" aria-expanded={menuOpen}
-              aria-controls="header-mobile-menu" aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
-              onClick={() => setMenuOpen(open => !open)}>
+            <span className="header-tokens" title="Жетоны"><Gem size={15} aria-hidden="true" /><span>{profile.tokens == null ? '—' : fmt(profile.tokens)}</span><span className="sr-only">жетонов</span></span>
+            <div className="balance-control">
+              <span title={`Игровой баланс: ${profile.bc == null ? '—' : fmt(profile.bc)} ₽`} className="balance-value">{profile.bc == null ? '—' : fmt(profile.bc)} <span>₽</span></span>
+              <button type="button" className="deposit-button" onClick={onDeposit} aria-label="Пополнить баланс"><Plus size={17} aria-hidden="true" /><span>Пополнить</span></button>
+            </div>
+            <button type="button" className="profile-button" onClick={() => navigate('profile')} aria-label="Открыть профиль"
+              aria-current={page === 'profile' ? 'page' : undefined}><UserRound size={19} aria-hidden="true" /></button>
+            <button type="button" className="header-logout icon-button" onClick={onLogout} aria-label="Выйти из аккаунта"><LogOut size={17} aria-hidden="true" /></button>
+            <button type="button" ref={menuButton} className="header-menu-toggle icon-button" aria-expanded={menuOpen}
+              aria-controls="header-mobile-menu" aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'} onClick={() => setMenuOpen(v => !v)}>
               {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>
-          </> : onLogin && (
-            <button type="button" className="ghost flex items-center gap-2 text-sm" onClick={onLogin}><LogIn size={17} /> Войти</button>
-          )}
+          </> : onLogin && <button type="button" className="cta header-login" onClick={onLogin}><LogIn size={17} aria-hidden="true" /><span>Войти</span><ArrowUpRight size={15} aria-hidden="true" /></button>}
         </div>
       </div>
-      <div className="flex h-3 justify-around overflow-hidden border-t border-cyan-100/5" aria-hidden="true">
-        {Array.from({ length: 34 }, (_, index) => {
-          const color = lights[index % lights.length];
-          return <span key={index} style={{ backgroundColor: color, boxShadow: `0 0 11px ${color}` }} className="h-2 w-1.5 rounded-b-full opacity-75" />;
-        })}
-      </div>
       <AnimatePresence>
-        {profile && menuOpen && (
-          <motion.nav id="header-mobile-menu" aria-label="Мобильная навигация"
-            initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.18 }}
-            className="glass absolute inset-x-3 top-full mt-2 grid gap-2 bg-[#132539]/95 p-3 shadow-ice md:hidden">
-            {[['home', 'Главная'], ...menu, ['profile', 'Профиль'], ['support', 'Техподдержка']].map(([key, label]) => (
-              <button type="button" key={key} className="ghost text-left text-sm"
-                aria-current={page === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
-            ))}
-            <div className="flex flex-wrap items-center gap-2 border-t border-cyan-100/10 pt-2">
-              <button type="button" className={`flex ${depositClass}`} onClick={() => { setMenuOpen(false); onDeposit(); }}>
-                <Plus size={16} aria-hidden="true" /> Пополнить
-              </button>
-              <button type="button" className="ghost text-sm" onClick={onLogout}>Выйти</button>
-              <span className="caption ml-auto">{profile.tokens == null ? '—' : fmt(profile.tokens)} Tokens</span>
-            </div>
-          </motion.nav>
-        )}
+        {profile && menuOpen && <motion.nav ref={menuPanel} id="header-mobile-menu" className="mobile-navigation glass" aria-label="Мобильная навигация"
+          initial={{ opacity: 0, y: reduced ? 0 : -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          transition={{ type: 'tween', duration: reduced ? 0 : .16, ease: [.23, 1, .32, 1] }}>
+          <div className="mobile-account-summary">{onlineIndicator}<span className="flex items-center gap-2 text-token"><Gem size={16} aria-hidden="true" />{profile.tokens == null ? '—' : fmt(profile.tokens)} жетонов</span></div>
+          {navigation.map(([id, label, Icon]) => <button key={id} type="button" className={`nav-item ${page === id ? 'is-active' : ''}`}
+            aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={18} aria-hidden="true" />{label}<ArrowUpRight size={15} className="ml-auto" aria-hidden="true" /></button>)}
+          <div className="mobile-menu-footer">
+            <button type="button" className="ghost" onClick={() => navigate('profile')}><UserRound size={16} aria-hidden="true" />Профиль</button>
+            <button type="button" className="ghost" onClick={() => navigate('support')}>Поддержка</button>
+            <button type="button" className="ghost" onClick={onLogout}><LogOut size={16} aria-hidden="true" />Выйти</button>
+          </div>
+        </motion.nav>}
       </AnimatePresence>
     </header>
-    {profile && <SideDropsFeed onViewUser={onViewUser} />}
-    </>
-  );
+    {profile && page !== 'home' && <SideDropsFeed onViewUser={onViewUser} />}
+  </>;
 }
