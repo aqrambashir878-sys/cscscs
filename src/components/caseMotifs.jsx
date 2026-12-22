@@ -127,7 +127,7 @@ function Overtime(p) {
 }
 function KnifeBank(p) {
   return <g><circle cx="200" cy="145" r="43" fill="#101827" stroke={p.accent} strokeWidth="3" /><circle cx="200" cy="145" r="35" stroke={p.secondary} strokeDasharray="3 5" />
-    <Blade {...p} transform="rotate(-27 200 145)" /><Blade {...p} transform="translate(400 0) scale(-1 1) rotate(-27 200 145)" /></g>;
+    <Blade {...p} transform="rotate(12 200 145)" /><Blade {...p} transform="translate(400 0) scale(-1 1) rotate(12 200 145)" /></g>;
 }
 function Major(p) {
   return <g><path d="M140 100v83h20M260 100v83h-20" stroke={p.accent} strokeWidth="3" />

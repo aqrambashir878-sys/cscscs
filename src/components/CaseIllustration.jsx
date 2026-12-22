@@ -66,7 +66,7 @@ function Artwork({ caseData = {} }) {
     <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 48%, ${accent}28, transparent 68%), linear-gradient(145deg, #101b2b, #060c17)` }} />
     <motion.div className="pointer-events-none absolute inset-0"
       initial={false} animate={{ opacity: reduced ? .5 : [.4, .75, .4] }}
-      transition={{ type: 'tween', duration: 4.8, repeat: reduced ? 0 : Infinity, ease: 'easeInOut' }}
+      transition={{ type: 'tween', duration: reduced ? 0 : 4.8, repeat: reduced ? 0 : Infinity, ease: 'easeInOut' }}
       style={{ background: `radial-gradient(ellipse at 50% 55%, ${accent}45, transparent 62%)` }} />
     <motion.div className="absolute inset-0" initial="rest" whileHover={reduced ? undefined : 'hover'}
       animate="rest" variants={{ rest: { opacity: .22 }, hover: { opacity: .8 } }}
@@ -96,6 +96,7 @@ function Artwork({ caseData = {} }) {
       <Atmosphere effect={effect} accent={accent} secondary={secondary} />
       <motion.g initial={false} animate={{ y: reduced ? 0 : [-4, 4, -4] }}
         transition={{ type: 'tween', duration: 5.2, repeat: reduced ? 0 : Infinity, ease: 'easeInOut' }}>
+        transition={{ type: 'tween', duration: reduced ? 0 : 5.2, repeat: reduced ? 0 : Infinity, ease: 'easeInOut' }}>
         <path d="M167 87V70q0-9 9-9h48q9 0 9 9v17h-12V74h-42v13z" fill="#111c2c" stroke={paint('metal')} strokeWidth="3" />
         <path d="m89 108 30-26h164l29 26-24 21H111z" fill={paint('lid')} stroke={secondary} strokeOpacity=".4" />
         <path d="m89 108 23 15 176-1 24-14v91l-24 21H111l-22-19z" fill={paint('body')} stroke={accent} strokeOpacity=".5" />
