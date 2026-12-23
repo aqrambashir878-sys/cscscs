@@ -441,3 +441,42 @@ input, textarea { caret-color: var(--ui-cyan); }
 .deposit-button { min-width: 44px; }
 .profile-button { width: 44px; }
 .promo-banner { touch-action: pan-y; }
+
+/* Compact case overview; server results remain separate from decorative art. */
+.case-detail-summary { display: grid; align-items: center; gap: 20px; padding: 20px; margin-bottom: 20px; }
+.case-detail-art { position: relative; isolation: isolate; max-width: 280px; }
+.case-detail-glow { position: absolute; z-index: -1; inset: -12px; border-radius: 50%; background: radial-gradient(ellipse, var(--case-color, var(--ui-cyan)), transparent 68%); opacity: .16; pointer-events: none; }
+.case-detail-controls { min-width: 0; text-align: center; }
+.case-detail-controls h1 { overflow-wrap: anywhere; line-height: 1.2; }
+.case-unit-price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 8px; margin-top: 12px; }
+.case-unit-price strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.case-unit-price span { color: var(--ui-muted); font-size: 12px; }
+.case-open-count { margin-block: 20px 12px; }
+.case-open-count legend { margin-bottom: 8px; color: var(--ui-muted); font-size: 12px; }
+.case-count-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 320px; margin-inline: auto; }
+.case-count-option { position: relative; cursor: pointer; }
+.case-count-option input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.case-count-option span { display: grid; min-height: 44px; place-items: center; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-bg-raised); color: var(--ui-text); font-size: 14px; font-weight: 700; transition: background-color .16s ease, border-color .16s ease; }
+.case-count-option input:checked + span { border-color: var(--ui-cyan); background: var(--ui-cyan); color: var(--ui-bg-page); }
+.case-count-option input:focus-visible + span { outline: 2px solid var(--ui-cyan); outline-offset: 3px; }
+.case-count-option input:disabled + span { opacity: .5; cursor: not-allowed; }
+.case-open-button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px; width: 100%; max-width: 320px; }
+.case-open-error { margin-block: 16px; border: 1px solid #ff537840; border-radius: 12px; padding: 14px; background: #ff53780d; color: #ffc0ce; font-size: 14px; line-height: 1.6; }
+.case-batch-results { padding: 20px; margin-block: 20px; }
+.case-result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+@media (min-width: 640px) {
+  .case-detail-summary { grid-template-columns: minmax(0, 280px) minmax(0, 1fr); padding: 24px; gap: 32px; }
+  .case-detail-controls { text-align: left; }
+  .case-unit-price { justify-content: flex-start; }
+  .case-count-options { margin-inline: 0; }
+  .case-result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .case-detail-summary { padding-inline: 48px; gap: 48px; }
+  .case-result-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 359px) {
+  .case-detail-summary, .case-batch-results { padding: 14px; }
+  .case-detail-art { max-width: 240px; }
+  .case-open-button { padding-inline: 12px; font-size: 13px; }
+}

@@ -74,11 +74,14 @@ export function getMe(token, signal = AbortSignal.timeout(15000)) {
   return request('me', { token, signal });
 }
 
-export async function openCase(caseId, token) {
+export async function openCase(caseId, token, count = 1) {
+  if (!Number.isInteger(count) || count < 1 || count > 10) {
+    throw new ApiError('Количество кейсов должно быть целым числом от 1 до 10.');
+  }
   try {
     return await request('cases/open', {
       method: 'POST',
-      body: { caseId },
+      body: { caseId, count },
       token,
       signal: AbortSignal.timeout(15000),
     });

@@ -206,10 +206,10 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   return <>
     <Header page={page} profile={profile} onNavigate={navigate} onViewUser={viewUser}
       onLogout={onLogout} onDeposit={() => setDepositOpen(true)} />
-    {page !== 'home' && <LiveDrops />}
+    {page !== 'home' && page !== 'cases' && <LiveDrops />}
     <main id="main-content" tabIndex={-1} className={page === 'home'
       ? 'site-main site-main-home'
-      : 'site-main relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16 xl:pl-64'}>
+      : `site-main relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16 ${page === 'cases' ? '' : 'xl:pl-64'}`}>
       <AnimatePresence mode="wait">
         {viewedUserId != null
           ? <PublicProfilePage key={`public-profile-${viewedUserId}`} userId={viewedUserId} onBack={closeViewedUser} />
@@ -301,13 +301,16 @@ export default function App() {
     setToken(nextToken);
   }
 
-  async function openServerCase(caseId) {
+  async function openServerCase(caseId, count = 1) {
     if (!token || balanceRequest.current) return null;
     const release = beginBalanceRequest();
     try {
-      const result = await openCase(caseId, token);
+      const result = await openCase(caseId, token, count);
       const bc = toAmount(result.balance ?? result.newBalance);
-      const skin = normalizeSkin(result.skin);
+      const rawDrops = Array.isArray(result.skins) ? result.skins
+        : Array.isArray(result.drops) ? result.drops
+        : result.skin != null ? [result.skin] : [];
+      const skins = rawDrops.map(drop => normalizeSkin(drop?.skin ?? drop)).filter(Boolean);
       setProfile(current => current && {
         ...current,
         bc: bc ?? current.bc,
@@ -324,8 +327,11 @@ export default function App() {
         }
         inventoryStale = true;
       }
-      if (!skin) throw new ApiError('Сервер подтвердил открытие, но не вернул данные предмета.');
-      return { skin, inventoryStale };
+      if (!skins.length) throw new ApiError('Сервер подтвердил открытие, но не вернул предметы. Проверьте коллекцию перед повторным открытием.');
+      const warning = skins.length !== count || skins.length !== rawDrops.length
+        ? `Запрошено кейсов: ${count}. Сервер вернул предметов: ${skins.length}. Проверьте коллекцию; повторный запрос открытия автоматически не отправлялся.`
+        : '';
+      return { skin: count === 1 && skins.length === 1 ? skins[0] : null, skins, inventoryStale, warning };
     } catch (failure) {
       if (failure.status === 401) {
         expireSession();

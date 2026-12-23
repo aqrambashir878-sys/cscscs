@@ -110,6 +110,6 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout, o
         </motion.nav>}
       </AnimatePresence>
     </header>
-    {profile && page !== 'home' && <SideDropsFeed onViewUser={onViewUser} />}
+    {profile && page !== 'home' && page !== 'cases' && <SideDropsFeed onViewUser={onViewUser} />}
   </>;
 }

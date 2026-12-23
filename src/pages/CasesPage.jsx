@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { CASES, CATEGORIES, RARITIES } from '../data';
 import CaseCard from '../components/CaseCard';
@@ -26,10 +26,11 @@ const itemAnim = {
 };
 
 function Grid({ list, cardProps }) {
+  const reduced = useReducedMotion();
   return (
     <motion.ul
       variants={container}
-      initial="hidden"
+      initial={reduced ? false : 'hidden'}
       animate="show"
       className="grid w-full auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5"
     >
@@ -47,6 +48,7 @@ function Grid({ list, cardProps }) {
 }
 
 export default function CasesPage({ cardProps }) {
+  const reduced = useReducedMotion();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [minPrice, setMinPrice] = useState('');
@@ -89,13 +91,13 @@ export default function CasesPage({ cardProps }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: reduced ? 0 : 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.22 }}
+      transition={{ type: 'tween', duration: reduced ? 0 : 0.22 }}
     >
-      <section className="glass p-7 mb-6">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">Каталог кейсов</h1>
+      <section className="mb-6 border-b border-white/10 pb-5">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Каталог кейсов</h1>
         <p className="caption mt-3">Кейсы открываются за игровые баллы (₽).</p>
       </section>
 
@@ -111,7 +113,7 @@ export default function CasesPage({ cardProps }) {
               type="button"
               onClick={() => setCategory(id)}
               aria-pressed={category === id}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${category === id
+              className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${category === id
                 ? 'border-cyan-300/70 bg-cyan-300/15 text-cyan-100 shadow-[0_0_18px_rgba(103,232,249,0.12)]'
                 : 'ghost text-slate-300 hover:border-cyan-200/40 hover:text-white'}`}
             >
