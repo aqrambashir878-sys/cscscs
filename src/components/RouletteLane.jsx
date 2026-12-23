@@ -10,7 +10,11 @@ const DURATION = 4.82;
 
 export default function RouletteLane({ skin, active, resetKey, pool, label, onComplete, sound = true,
   awaitingResult = false, duration = DURATION, lateBrake = false, dropSound = false,
+  compact = false,
 }) {
+  const tileWidth = compact ? 96 : 130;
+  const gap = compact ? 8 : 10;
+  const stride = compact ? tileWidth + gap : STRIDE;
   const viewport = useRef(null);
   const [width, setWidth] = useState(0);
   const reduced = useReducedMotion();
@@ -63,7 +67,7 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
     index === stop && skin ? skin : pool[index % pool.length]);
 
   const preRoll = active && awaitingResult && !reduced;
-  const target = active && !awaitingResult ? width / 2 - (stop * STRIDE + 65) : 0;
+  const target = active && !awaitingResult ? width / 2 - (stop * stride + tileWidth / 2) : 0;
   const braking = lateBrake && active && !awaitingResult && !reduced;
   const landingFrames = useMemo(() => {
     if (!braking) return target;
@@ -81,11 +85,11 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
 
   return <div className="min-w-0">
     {label && <p className="caption mb-2">{label}</p>}
-    <div ref={viewport} className="reel relative overflow-hidden rounded-xl border border-cyan-100/15 bg-[#081321]">
+    <div ref={viewport} className={`reel ${compact ? 'reel--compact' : ''} relative overflow-hidden rounded-xl border border-cyan-100/15 bg-[#081321]`}>
       <div aria-hidden className="absolute z-10 inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-cyan-200 shadow-ice" />
       <motion.div aria-hidden key={resetKey}
         initial={{ x: 0 }}
-        animate={{ x: preRoll ? [0, -pool.length * STRIDE] : landingFrames }}
+        animate={{ x: preRoll ? [0, -pool.length * stride] : landingFrames }}
         transition={movement}
         onUpdate={({ x }) => {
           // Keep the lane position for late braking. Audio playback follows spin state.
@@ -102,8 +106,9 @@ export default function RouletteLane({ skin, active, resetKey, pool, label, onCo
           if (sound && dropSound) state.stopPrize = playPrize();
           onComplete();
         }}
-        className="py-3 flex gap-[10px]">
-        {cells.map((item, index) => <SkinTile key={index} skin={item} compact />)}
+        className={compact ? 'reel-track--compact flex py-1' : 'py-3 flex gap-[10px]'}
+        style={compact ? { gap } : undefined}>
+        {cells.map((item, index) => <SkinTile key={index} skin={item} compact reel={compact} />)}
       </motion.div>
     </div>
   </div>;

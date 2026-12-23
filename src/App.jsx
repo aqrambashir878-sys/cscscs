@@ -86,6 +86,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   const [page, setPage] = useState(() => window.location.hash === '#support' ? 'support' : 'home');
   const [depositOpen, setDepositOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
+  const [casePresentationProfile, setCasePresentationProfile] = useState(null);
   const [viewedUserId, setViewedUserId] = useState(null);
   const [room, setRoom] = useState(null);
   const refreshedRoom = useRef(null);
@@ -119,6 +120,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   }
 
   function navigate(nextPage) {
+    setCasePresentationProfile(null);
     void syncWinningDuel().catch(() => {});
     setViewedUserId(null);
     setSelectedCase(null);
@@ -133,6 +135,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
       return;
     }
     void syncWinningDuel().catch(() => {});
+    setCasePresentationProfile(null);
     setViewedUserId(userId);
     scrollTop();
   }
@@ -143,9 +146,8 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   }
 
   function openCase(item) {
+    navigate('cases');
     setSelectedCase(item);
-    setPage('cases');
-    scrollTop();
   }
 
   function openMatch(match) {
@@ -163,6 +165,21 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
         ? current.filter(id => id !== item.id) : [...current, item.id]),
     };
   }
+
+  async function openCasePresentation(caseId, count) {
+    setCasePresentationProfile(profile);
+    try {
+      const result = await onOpenCase(caseId, count);
+      if (!result) setCasePresentationProfile(null);
+      return result;
+    } catch (failure) {
+      setCasePresentationProfile(null);
+      throw failure;
+    }
+  }
+
+  const presentedProfile = page === 'cases' && selectedCase && viewedUserId == null
+    ? casePresentationProfile ?? profile : profile;
 
   const resetQuiz = useCallback(date => {
     setQuiz(current => current.date === date ? current : newQuiz(date));
@@ -186,11 +203,11 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   cardProps={cardProps}
   onNavigate={navigate}
   onCase={openCase}
-  onViewUser={viewUser}
 />,
     cases: selectedCase
-      ? <CaseDetail key={selectedCase.id} chosen={selectedCase} pending={balancePending} balance={profile.bc}
-          onBack={() => setSelectedCase(null)} onOpen={onOpenCase} />
+      ? <CaseDetail key={selectedCase.id} chosen={selectedCase} pending={balancePending} balance={presentedProfile.bc}
+          onBack={() => setSelectedCase(null)} onOpen={openCasePresentation}
+          onVisualComplete={() => setCasePresentationProfile(null)} />
       : <CasesPage key="cases" cardProps={cardProps} />,
     duels: <DuelsPage key="duels" room={room} name={profile.name} balance={profile.bc}
       pending={balancePending} onMatch={openMatch} onCreateDuel={onCreateDuel} onDuelWin={syncWinningDuel} />,
@@ -204,12 +221,12 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
   };
 
   return <>
-    <Header page={page} profile={profile} onNavigate={navigate} onViewUser={viewUser}
+    <Header page={page} profile={presentedProfile} onNavigate={navigate} onViewUser={viewUser}
       onLogout={onLogout} onDeposit={() => setDepositOpen(true)} />
-    {page !== 'home' && page !== 'cases' && <LiveDrops />}
+    <LiveDrops onViewUser={viewUser} onCase={openCase} holdUpdates={Boolean(casePresentationProfile)} />
     <main id="main-content" tabIndex={-1} className={page === 'home'
       ? 'site-main site-main-home'
-      : `site-main relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16 ${page === 'cases' ? '' : 'xl:pl-64'}`}>
+      : 'site-main relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16'}>
       <AnimatePresence mode="wait">
         {viewedUserId != null
           ? <PublicProfilePage key={`public-profile-${viewedUserId}`} userId={viewedUserId} onBack={closeViewedUser} />

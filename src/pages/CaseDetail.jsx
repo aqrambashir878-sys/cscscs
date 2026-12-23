@@ -7,31 +7,35 @@ import SkinTile from '../components/SkinTile';
 import { fmt, rise } from '../utils/format';
 
 const CASE_SPIN_SECONDS = 4.82;
-const OPEN_COUNTS = [1, 3, 5, 10];
+const OPEN_COUNTS = Array.from({ length: 10 }, (_, index) => index + 1);
 
-export default function CaseDetail({ chosen, pending, balance, onBack, onOpen }) {
+export default function CaseDetail({ chosen, pending, balance, onBack, onOpen, onVisualComplete }) {
   const opening = useRef(null);
   const sequence = useRef(0);
+  const completedLanes = useRef(new Set());
+  const visualComplete = useRef(onVisualComplete);
+  visualComplete.current = onVisualComplete;
   const [spin, setSpin] = useState(null);
   const [count, setCount] = useState(1);
   const [batch, setBatch] = useState(null);
   const [error, setError] = useState('');
   const reduced = useReducedMotion();
   const finished = Boolean(spin?.finished);
-  const running = Boolean(spin && !finished || batch?.loading);
+  const running = Boolean(spin && !finished || batch && !batch.finished);
   const totalPrice = chosen.price * count;
   const insufficientFunds = Number.isFinite(balance) && totalPrice > balance;
   const totalWeight = chosen.skins.reduce((sum, skin) => sum + 1 / skin.chance, 0);
 
-  useEffect(() => () => { opening.current = null; }, []);
+  useEffect(() => () => { opening.current = null; visualComplete.current?.(); }, []);
 
   async function start() {
     if (pending || insufficientFunds || opening.current !== null) return;
     const id = ++sequence.current;
     opening.current = id;
+    completedLanes.current = new Set();
     setError('');
     setSpin(count === 1 ? { id, skin: null, finished: false } : null);
-    setBatch(count > 1 ? { id, loading: true, requested: count, skins: [] } : null);
+    setBatch(count > 1 ? { id, loading: true, finished: false, completed: [], requested: count, skins: [] } : null);
     try {
       const result = await onOpen(chosen.id, count);
       if (opening.current !== id) return;
@@ -45,9 +49,8 @@ export default function CaseDetail({ chosen, pending, balance, onBack, onOpen })
       if (count === 1 && skins.length === 1) {
         setSpin({ id, skin: skins[0], finished: false });
       } else {
-        opening.current = null;
         setSpin(null);
-        setBatch({ id, loading: false, requested: count, skins });
+        setBatch({ id, loading: false, finished: false, completed: [], requested: count, skins });
       }
       setError([result.warning, result.inventoryStale && 'Предметы получены. Не удалось обновить коллекцию: перезагрузите страницу перед следующим открытием.'].filter(Boolean).join(' '));
     } catch (failure) {
@@ -63,7 +66,23 @@ export default function CaseDetail({ chosen, pending, balance, onBack, onOpen })
     if (!spin?.skin || opening.current !== spin.id) return;
     opening.current = null;
     setSpin(current => current?.id === spin.id ? { ...current, finished: true } : current);
+    visualComplete.current?.();
   }
+
+  function finishBatchLane(id, index) {
+    if (opening.current !== id || !batch?.skins.length || completedLanes.current.has(index)) return;
+    completedLanes.current.add(index);
+    const completed = [...completedLanes.current];
+    const allFinished = completed.length === batch.skins.length;
+    setBatch(current => current?.id === id ? { ...current, completed, finished: allFinished } : current);
+    if (allFinished) {
+      opening.current = null;
+      visualComplete.current?.();
+    }
+  }
+
+  const batchTotal = batch?.skins.length && batch.skins.every(skin => Number.isFinite(skin.value))
+    ? batch.skins.reduce((sum, skin) => sum + skin.value, 0) : null;
 
   return <motion.div {...rise} className="case-detail">
     <button type="button" className="ghost mb-4 inline-flex items-center gap-2" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />К кейсам</button>
@@ -87,19 +106,28 @@ export default function CaseDetail({ chosen, pending, balance, onBack, onOpen })
         </fieldset>
         <button type="button" className="cta case-open-button" onClick={start} disabled={pending || running || insufficientFunds}>
           <PackageOpen size={18} aria-hidden="true" />
-          {pending || batch?.loading ? 'Открываем…' : running ? 'Прокрутка…' : insufficientFunds ? `Нужно ${fmt(totalPrice)} ₽` : `Открыть ${count === 1 ? 'кейс' : `${count} ${count === 3 ? 'кейса' : 'кейсов'}`} · ${fmt(totalPrice)} ₽`}
+          {pending || batch?.loading ? 'Открываем…' : running ? 'Прокрутка…' : insufficientFunds ? `Нужно ${fmt(totalPrice)} ₽` : `Открыть ${count === 1 ? 'кейс' : `${count} ${count < 5 ? 'кейса' : 'кейсов'}`} · ${fmt(totalPrice)} ₽`}
         </button>
-        <p className="caption mt-3">{count === 1 ? 'Один кейс — с анимацией рулетки.' : `${count} кейсов одним запросом — результат сразу в сетке.`}</p>
+        <p className="caption mt-3">{count === 1 ? 'Один кейс — с анимацией рулетки.' : 'Один запрос. Все рулетки вращаются одновременно.'}</p>
       </div>
     </section>
     {error && <p className="case-open-error" role="alert">{error}</p>}
     {count === 1 && !batch && <RouletteLane pool={chosen.skins} skin={spin?.skin} active={Boolean(spin)} resetKey={spin?.id}
       awaitingResult={Boolean(spin && !spin.skin)} duration={CASE_SPIN_SECONDS} lateBrake dropSound
       onComplete={finishVisual} />}
-    {batch && <section className="case-batch-results glass" aria-labelledby="case-results-title" aria-busy={batch.loading}>
-      <div role="status"><h2 id="case-results-title" className="text-lg font-bold">{batch.loading ? 'Открываем кейсы…' : `Получено предметов: ${batch.skins.length} из ${batch.requested}`}</h2>
-        <p className="caption mt-1">{batch.loading ? 'Ожидаем результат сервера.' : 'Результаты открытия. Коллекция и баланс запрашиваются с сервера.'}</p></div>
-      {!batch.loading && <motion.ul initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ type: 'tween', duration: reduced ? 0 : .2 }} className="case-result-grid" aria-label="Выпавшие предметы">
+    {batch && <section className="case-batch-results glass" aria-labelledby="case-results-title" aria-busy={!batch.finished}>
+      <div role="status"><h2 id="case-results-title" className="text-lg font-bold">{batch.loading ? 'Открываем кейсы…' : batch.finished ? `Получено предметов: ${batch.skins.length} из ${batch.requested}` : 'Рулетки запущены'}</h2>
+        <p className="caption mt-1">{batch.loading ? 'Ожидаем результат сервера.' : batch.finished ? 'Открытие завершено.' : 'Результат появится после остановки всех дорожек.'}</p></div>
+      <div className="case-multi-grid">
+        {(batch.loading ? Array.from({ length: batch.requested }, () => null) : batch.skins).map((skin, index) => <div className="case-multi-lane" key={`${batch.id}-${index}`}>
+          <div className="case-multi-label"><span>Кейс {index + 1}</span><span>{batch.completed.includes(index) ? 'Готово' : batch.loading ? 'Ожидание' : 'Прокрутка'}</span></div>
+          <RouletteLane compact pool={chosen.skins} skin={skin} active resetKey={`${batch.id}-${index}`}
+            awaitingResult={batch.loading} duration={CASE_SPIN_SECONDS} lateBrake sound={index === 0} dropSound={index === 0}
+            onComplete={() => finishBatchLane(batch.id, index)} />
+        </div>)}
+      </div>
+      {batch.finished && <div className="case-batch-total" role="status"><span>Общая стоимость предметов</span><strong>{batchTotal == null ? '—' : `${fmt(batchTotal)} ₽`}</strong></div>}
+      {batch.finished && <motion.ul initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ type: 'tween', duration: reduced ? 0 : .2 }} className="case-result-grid" aria-label="Выпавшие предметы">
         {batch.skins.map((skin, index) => <li key={`${batch.id}-${index}`} className="min-w-0"><SkinTile skin={skin} /></li>)}
       </motion.ul>}
     </section>}

@@ -3,7 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Boxes, Gem, LayoutGrid, LogIn, LogOut, Menu, Plus, Snowflake, Swords, UserRound, X, Zap } from 'lucide-react';
 import { fmt } from '../utils/format';
 import { getOnline } from '../utils/api';
-import SideDropsFeed from './SideDropsFeed';
 
 const navigation = [
   ['home', 'Главная', LayoutGrid], ['cases', 'Кейсы', Boxes],
@@ -110,6 +109,5 @@ export default function Header({ page, profile, onNavigate, onLogin, onLogout, o
         </motion.nav>}
       </AnimatePresence>
     </header>
-    {profile && page !== 'home' && page !== 'cases' && <SideDropsFeed onViewUser={onViewUser} />}
   </>;
 }

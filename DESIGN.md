@@ -27,14 +27,32 @@ Mode: Operate with an illustrated collection showcase. Requested intensity: DESI
 - `RandomCasePanel`: picks a different catalog entry locally and navigates only after a separate action. It never requests case opening, spends funds, or chooses a skin outcome.
 - `SeasonEvents`: synthetic participant counts and local participation state, visibly labeled demo. The dialog explains that no prizes or rewards are credited.
 - Home catalog: original `CaseCard` with `compact` presentation, shared account favorites, independent query/category state, and an explicit empty/reset state. Other catalog screens keep the spacious variant.
-- `LiveDrops`: a panel variant on home, existing strip elsewhere. Both use the existing public feed adapter; no simulated live activity. Failed reads retain real prior results or provide a retry state.
+- `LiveDrops`: one shared horizontal strip on every authenticated tab and public-profile view. It uses the existing public feed adapter and at most 30 deduplicated records. Incoming records shift the row; no repeated marquee simulates activity. Hover, focus, explicit pause, an expanded touch card, and a hidden document hold displayed updates. Each revealed card offers independent case and player actions. Failed reads retain real prior results or provide a retry state.
 - `Footer`: compact on home to avoid repeating the advantage block. Existing footer content remains on other pages.
 
 ## Implementation limits
 
-No application API contract, server logic, opening mechanics, roulette component, case-detail component, sound hook, or procedural motif was edited. The private reference archive is not imported. Local font assets are from the official Google Fonts distribution, not copied from the archived site. No new raster illustration was shipped.
+The application API contract, server logic, sound hook, and procedural motifs remain unchanged. The private reference archive is not imported. Local font assets are from the official Google Fonts distribution, not copied from the archived site. No new raster illustration was shipped.
 
-## Verification record
+## Parallel-opening and feed refinement
+
+Mode: Operate. Current refinement parameters: DESIGN_VARIANCE 7, MOTION_INTENSITY 6, VISUAL_DENSITY 6. The established palette, typography, artwork, and home composition remain pinned.
+
+`CaseDetail` exposes counts 1–10. One item retains the original large lane. Multiple server-provided items use 78 px lanes in two columns from 768 px and one column below. All lanes share one result readiness state and a 4.82 second tween, and only the first lane plays sound. Summary items and their total appear after every actual lane completes. Reduced motion completes without travel. Missing server results are never synthesized.
+
+`RouletteLane` has an optional `compact` geometry (96 px tiles, 8 px gaps) and `SkinTile` has a decorative `reel` variant. Existing defaults and landing geometry remain intact. API calls, response normalization, and server profile refresh are preserved; `AccountSite` temporarily presents the pre-opening account snapshot until visual completion. Leaving the detail view releases that snapshot immediately, so presentation cannot hold an obsolete balance elsewhere.
+
+The horizontal feed follows source-only observations of the reference's small rarity-tinted cards, featured record, arrival shifts, hover pause, case preview, and player name. The supplied 47-second recording confirms hover replacement and separate destinations. The B-SITE implementation is original React code; its top record means the highest known value in the current loaded feed, not a server-wide or daily ranking. Unknown case/player IDs disable only the unavailable destination. Touch reveals actions first; keyboard focus exposes the same controls and Escape moves focus to pause. Case-animation presentation also holds incoming feed updates until completion or navigation.
+
+### Refinement verification
+
+- Production build passed; the existing Vite main-chunk warning remains (about 527 kB uncompressed).
+- 42 isolated browser checks plus 6 focused checks passed. Coverage includes shared feed lifetime across navigation, separate case/profile destinations, 320–1440 px layouts, touch disclosure, keyboard/Escape, pause/resume, stale/empty/error/retry states, simultaneous lane travel, exact prize centering, totals, reduced motion, partial server results, account presentation timing, and leaving during animation. Every opening request used synthetic API fixtures; no real server transaction was sent.
+- SHA-256 checks confirm `utils/api.js`, `useSound.js`, and `reference/API_CONTRACT.md` are unchanged. The source diff for `App.jsx` preserves its API transaction methods.
+- The Impeccable detector reports one warning: the centered roulette landing marker is interpreted as a decorative side accent. It is a functional existing center guide and is retained. The preview's Vite public-font URL also triggers a static resolver warning; browser font loading works.
+- The taste gate remains `GATE: FAIL 64 (round 1 of 3)`. Findings include lazy images outside the horizontally scrollable viewport, deliberately full-width feed edges, existing decorative snow/rays, panel padding, and generic full-screen marketing-section rules. Lazy image loading was verified by scrolling to the end of the strip; no source or checker was altered to hide findings. Dense application structure remains pinned by the user's brief. The gate is not claimed to pass.
+
+## Stage-one verification record
 
 The current build is checked with isolated browser contexts and synthetic API fixtures for deterministic interaction tests; no account mutation is sent to the real server. Visual review uses real React components at desktop/mobile sizes. The production page retains its existing authentication boundary. Automatic marketing-page findings must be distinguished from actual defects: this brief explicitly calls for several compact sections per viewport and a manual carousel.
 

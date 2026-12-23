@@ -1,14 +1,13 @@
 ﻿import { useMemo, useState } from 'react';
 import { ArrowRight, Boxes, Heart, Search, SlidersHorizontal, X } from 'lucide-react';
 import CaseCard from '../components/CaseCard';
-import LiveDrops from '../components/LiveDrops';
 import { PromoBanner, RandomCasePanel, SeasonEvents, TrustStrip, useHomeClock } from '../components/home/HomeSections';
 import { CASES } from '../data';
 
 const featuredIds = ['snow', 'frost', 'xmas', 'neon', 'year', 'inferno', 'elite', 'cyber'];
 const filters = [['all', 'Все кейсы'], ['winter', 'Зимние'], ['exclusive', 'Эксклюзивные'], ['knife', 'Ножевые'], ['favorites', 'Избранное']];
 
-export default function HomePage({ onNavigate, cardProps, onCase, onViewUser }) {
+export default function HomePage({ onNavigate, cardProps, onCase }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const now = useHomeClock();
@@ -33,7 +32,6 @@ export default function HomePage({ onNavigate, cardProps, onCase, onViewUser }) 
         : <div className="catalog-empty glass" role="status"><SlidersHorizontal size={28} aria-hidden="true" /><h3>Кейсов не найдено</h3><p>{category === 'favorites' && !normalized ? 'Добавляй понравившиеся кейсы в избранное нажатием на сердце.' : 'Попробуй другое название или сбрось фильтры.'}</p><button type="button" className="ghost" onClick={clear}>Сбросить фильтры</button></div>}
       <p className="catalog-result" role="status">{normalized || category !== 'all' ? `Найдено кейсов: ${shown.length}` : 'Зимняя подборка и кейсы с характером'}</p>
     </section>
-    <LiveDrops variant="panel" onViewUser={onViewUser} />
     <TrustStrip onNavigate={onNavigate} />
   </div>;
 }
