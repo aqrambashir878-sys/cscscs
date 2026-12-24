@@ -11,6 +11,9 @@ import { normalizeSkin } from '../utils/skin';
 import { fmt, rise } from '../utils/format';
 
 const same = (a, b) => a != null && b != null && String(a) === String(b);
+const DUEL_SPIN_SECONDS = 4.82;
+// Let the existing 1.08 second prize clip finish before the lane key resets.
+const ROUND_SETTLE_MS = 1100;
 function CreateRoom({ busy, balance, onClose, onCreate }) {
   const [caseId, setCaseId] = useState(CASES[0].id);
   const [count, setCount] = useState(1);
@@ -38,22 +41,39 @@ function CreateRoom({ busy, balance, onClose, onCreate }) {
 
 function Match({ match, onBack, visible }) {
   const [round, setRound] = useState(0);
+  const [settled, setSettled] = useState(false);
   const done = useRef({ round: 0, lanes: new Set() });
   const finished = round === match.player1Drops.length;
   const index = Math.min(round, match.player1Drops.length - 1);
   const pool = CASES.find(item => item.id === match.caseId)?.skins ?? match.player1Drops.concat(match.player2Drops);
   const winner = match.winnerName;
+  useEffect(() => {
+    if (!settled || !visible) return;
+    const timer = setTimeout(() => {
+      done.current = { round: round + 1, lanes: new Set() };
+      setRound(round + 1);
+      setSettled(false);
+    }, ROUND_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [settled, visible, round]);
   function finish(lane) {
-    if (finished || done.current.round !== round) return;
+    if (finished || settled || done.current.round !== round || done.current.lanes.has(lane)) return;
     done.current.lanes.add(lane);
-    if (done.current.lanes.size === 2) { done.current = { round: round + 1, lanes: new Set() }; setRound(round + 1); }
+    if (done.current.lanes.size === 2) {
+      if (round + 1 === match.player1Drops.length) setRound(round + 1);
+      else setSettled(true);
+    }
   }
   return <motion.section {...rise} className="glass p-5 md:p-7">
     <h1 className="text-2xl font-bold">{match.caseName ?? 'Дуэль'} · Матч</h1>
     <p className="caption my-4" role="status">{finished ? 'Матч завершён' : `Раунд ${round + 1} из ${match.player1Drops.length}`}</p>
     <div className="space-y-5">
-      <RouletteLane pool={pool} skin={match.player1Drops[index]} active={visible} sound={visible} resetKey={`${match.matchId}-${index}`} label={match.player1.username} onComplete={() => finish('p1')} />
-      <RouletteLane pool={pool} skin={match.player2Drops[index]} active={visible} resetKey={`${match.matchId}-${index}`} label={match.player2.username} sound={false} onComplete={() => finish('p2')} />
+      <RouletteLane pool={pool} skin={match.player1Drops[index]} active={visible} sound={visible}
+        duration={DUEL_SPIN_SECONDS} lateBrake dropSound
+        resetKey={`${match.matchId}-${index}`} label={match.player1.username} onComplete={() => finish('p1')} />
+      <RouletteLane pool={pool} skin={match.player2Drops[index]} active={visible}
+        duration={DUEL_SPIN_SECONDS} lateBrake
+        resetKey={`${match.matchId}-${index}`} label={match.player2.username} sound={false} onComplete={() => finish('p2')} />
     </div>
     {finished && <div className="mt-6" role="status">
       <Trophy className="mx-auto text-amber-300" aria-hidden="true" />
