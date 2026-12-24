@@ -3,14 +3,11 @@ import { getToken } from './profile';
 
 let socket;
 export function connectSocket() {
-  if (!socket) {
-    socket = io('http://54.92.205.74:3001', { transports: ['websocket'], autoConnect: false });
-    socket.on('connect', () => socket.emit('joinDuelsRoom'));
-  }
-  socket.auth = { token: getToken() };
+  const token = getToken();
+  if (!socket) socket = io('http://54.92.205.74:3001', { transports: ['websocket'], auth: { token }, autoConnect: false });
+  if (socket.auth?.token !== token && socket.connected) socket.disconnect();
+  socket.auth = { token };
   if (!socket.connected) socket.connect();
   return socket;
 }
-export function disconnectSocket() {
-  socket?.disconnect();
-}
+export function disconnectSocket() { socket?.disconnect(); }

@@ -344,26 +344,9 @@ export default function App() {
     }
   }
 
-  async function refreshDuelProfile() {
-    while (balanceRequest.current) await balanceRequest.current;
-    if (!token || getToken() !== token) return;
-    const release = beginBalanceRequest();
-    try {
-      const updated = await getMe(token);
-      setProfile(readServerProfile(updated));
-    } catch (failure) {
-      if (failure.status === 401) expireSession();
-      else throw failure;
-    } finally {
-      release();
-    }
-  }
-
-  async function finishServerDuel(result, joined) {
-    // Broadcast balances may belong to the joining player. Refresh the local account for socket results.
-    const bc = joined ? toAmount(result.newBalance) : null;
+  function finishServerDuel(result) {
+    const bc = toAmount(result.newBalance);
     if (bc != null) setProfile(current => current && { ...current, bc });
-    await refreshDuelProfile();
   }
   async function sellInventory(inventoryId) {
     if (!token || balanceRequest.current) return null;

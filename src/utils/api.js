@@ -93,37 +93,6 @@ export async function openCase(caseId, token, count = 1) {
   }
 }
 
-export async function createDuel(caseId, count, token = getToken()) {
-  if (!token) throw new ApiError('Войдите в аккаунт, чтобы создать комнату.', 401);
-  try {
-    return await request('duels/create', {
-      method: 'POST',
-      body: { caseId, count },
-      token,
-      signal: AbortSignal.timeout(15000),
-    });
-  } catch (error) {
-    if (error.name === 'TimeoutError' || (error instanceof ApiError && error.status == null)) {
-      throw new ApiError('Не удалось подтвердить создание комнаты. Обновите список комнат перед повторной попыткой.');
-    }
-    throw error;
-  }
-}
-
-export async function getDuelRooms(token = getToken(), signal = AbortSignal.timeout(15000)) {
-  const rooms = await request('duels/rooms', { token, signal, allowArray: true });
-  if (!Array.isArray(rooms)) throw new ApiError('Сервер не вернул список комнат.');
-  return rooms;
-}
-
-export function joinDuel(matchId, token = getToken()) {
-  return request('duels/join', { method: 'POST', body: { matchId }, token, signal: AbortSignal.timeout(15000) });
-}
-
-export function cancelDuel(matchId, token = getToken()) {
-  return request('duels/cancel', { method: 'POST', body: { matchId }, token, signal: AbortSignal.timeout(15000) });
-}
-
 async function sellInventory(path, token, body) {
   if (!token) throw new ApiError('Войдите в аккаунт, чтобы продать скины.', 401);
   try {
