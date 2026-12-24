@@ -460,7 +460,7 @@ input, textarea { caret-color: var(--ui-cyan); }
 }
 
 /* A single shared strip; incoming API records shift the row, never repeat as fake activity. */
-.live-feed { position: relative; z-index: 11; min-width: 0; background: #0b1425; border-bottom: 1px solid var(--ui-border); }
+.live-feed { position: relative; z-index: 1; isolation: isolate; min-width: 0; background: #0b1425; border-bottom: 1px solid var(--ui-border); }
 .feed-shell { display: flex; align-items: stretch; position: relative; min-width: 0; padding: 6px 0; gap: 4px; }
 .feed-tools { display: flex; flex: 0 0 44px; flex-direction: column; gap: 4px; }
 .feed-tools button { display: grid; place-items: center; min-height: 46px; width: 44px; color: var(--ui-muted); background: #14223a; border-radius: 4px; }
@@ -510,3 +510,8 @@ input, textarea { caret-color: var(--ui-cyan); }
   .feed-shell { padding-block: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .feed-card-actions, .case-count-option span { transition: none; } }
+
+.app-modal { z-index: 60; }
+.duel-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.duel-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 639px) { .duel-results { grid-template-columns: minmax(0, 1fr); } }

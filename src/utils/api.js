@@ -1,6 +1,6 @@
 import { getToken } from './profile.js';
 
-const API_BASE = (import.meta.env?.VITE_API_BASE_URL?.trim() || 'http://54.92.205.74:3001').replace(/\/+$/, '');
+const API_BASE = 'http://54.92.205.74:3001';
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -35,7 +35,7 @@ async function request(path, { method = 'GET', body, token, signal, allowNoConte
   if (!response.ok) {
     const message = data?.message || data?.error;
     throw new ApiError(
-      response.status < 500 && typeof message === 'string'
+      typeof message === 'string'
         ? message
         : `Сервер вернул ошибку (${response.status}).`,
       response.status,
@@ -104,10 +104,24 @@ export async function createDuel(caseId, count, token = getToken()) {
     });
   } catch (error) {
     if (error.name === 'TimeoutError' || (error instanceof ApiError && error.status == null)) {
-      throw new ApiError('Не удалось подтвердить создание комнаты. Проверьте баланс перед повторной попыткой.');
+      throw new ApiError('Не удалось подтвердить создание комнаты. Обновите список комнат перед повторной попыткой.');
     }
     throw error;
   }
+}
+
+export async function getDuelRooms(token = getToken(), signal = AbortSignal.timeout(15000)) {
+  const rooms = await request('duels/rooms', { token, signal, allowArray: true });
+  if (!Array.isArray(rooms)) throw new ApiError('Сервер не вернул список комнат.');
+  return rooms;
+}
+
+export function joinDuel(matchId, token = getToken()) {
+  return request('duels/join', { method: 'POST', body: { matchId }, token, signal: AbortSignal.timeout(15000) });
+}
+
+export function cancelDuel(matchId, token = getToken()) {
+  return request('duels/cancel', { method: 'POST', body: { matchId }, token, signal: AbortSignal.timeout(15000) });
 }
 
 async function sellInventory(path, token, body) {

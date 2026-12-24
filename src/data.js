@@ -135,9 +135,3 @@ export const QUESTIONS = [
   { question: 'В каком году прошёл первый Major по CS2?', options: ['2022', '2023', '2025', '2024'], correct: 3 },
   { question: 'Какая компания разработала Counter-Strike 2?', options: ['Valve', 'Riot Games', 'Ubisoft', 'Epic Games'], correct: 0 },
 ];
-
-export const INITIAL_ROOMS = [
-  { id: 101, host: 'SnowFox', icon: '🦊', budget: 1200, caseId: 'snow', count: 3 },
-  { id: 102, host: 'FrostByte', icon: '🧊', budget: 2000, caseId: 'neon', count: 5 },
-  { id: 103, host: 'WinterWolf', icon: '🐺', budget: 500, caseId: 'inferno', count: 3 },
-];

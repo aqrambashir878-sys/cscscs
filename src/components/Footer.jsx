@@ -3,7 +3,7 @@ import { LifeBuoy, ShieldCheck, Star, UserRound } from 'lucide-react';
 const features = [
   [ShieldCheck, 'Прозрачные шансы', 'Вероятности видны в содержимом каждого кейса.'],
   [UserRound, 'Аккаунт B-SITE', 'Баланс и коллекция загружаются с сервера.'],
-  [Star, 'Тренировочные режимы', 'Дуэли с ботами и опросы.'],
+  [Star, 'Режимы игры', 'Дуэли с игроками и ежедневные опросы.'],
 ];
 
 export default function Footer({ onSupport, compact = false }) {

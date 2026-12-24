@@ -19,7 +19,7 @@ import PublicProfilePage from './pages/PublicProfilePage';
 import SupportPage from './pages/SupportPage';
 import QuizzesPage from './pages/QuizzesPage';
 import UpgradesPage from './pages/UpgradesPage';
-import { ApiError, createDuel, getMe, openCase, sellAllSkins, sellSkin } from './utils/api';
+import { ApiError, getMe, openCase, sellAllSkins, sellSkin } from './utils/api';
 import { dayKey, rise } from './utils/format';
 import { getToken, removeToken, saveToken } from './utils/profile';
 import { pickQuestions } from './utils/random';
@@ -82,14 +82,12 @@ function newQuiz(date = dayKey()) {
   return { date, ids, answers: [], selected: null };
 }
 
-function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel, onDuelWin, onSell, onRewardClaimed, onTradeUrlSaved, onSessionExpired, onLogout }) {
+function AccountSite({ profile, token, balancePending, onOpenCase, onDuelFinished, onSell, onRewardClaimed, onTradeUrlSaved, onSessionExpired, onLogout }) {
   const [page, setPage] = useState(() => window.location.hash === '#support' ? 'support' : 'home');
   const [depositOpen, setDepositOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [casePresentationProfile, setCasePresentationProfile] = useState(null);
   const [viewedUserId, setViewedUserId] = useState(null);
-  const [room, setRoom] = useState(null);
-  const refreshedRoom = useRef(null);
   const [favorites, setFavorites] = useState(() => readFavoriteCases(profile.id));
   const [level, setLevel] = useState(1);
   const [quiz, setQuiz] = useState(newQuiz);
@@ -108,23 +106,12 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' });
   }
 
-  async function syncWinningDuel() {
-    if (!room?.server || !room.userWon || refreshedRoom.current === room) return;
-    refreshedRoom.current = room;
-    try {
-      await onDuelWin();
-    } catch (failure) {
-      if (refreshedRoom.current === room) refreshedRoom.current = null;
-      throw failure;
-    }
-  }
-
   function navigate(nextPage) {
     setCasePresentationProfile(null);
-    void syncWinningDuel().catch(() => {});
+
     setViewedUserId(null);
     setSelectedCase(null);
-    setRoom(null);
+
     setPage(nextPage);
     scrollTop();
   }
@@ -134,7 +121,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
       window.alert('Профиль игрока недоступен.');
       return;
     }
-    void syncWinningDuel().catch(() => {});
+
     setCasePresentationProfile(null);
     setViewedUserId(userId);
     scrollTop();
@@ -150,10 +137,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
     setSelectedCase(item);
   }
 
-  function openMatch(match) {
-    setRoom(match);
-    scrollTop();
-  }
+
 
   function cardProps(item) {
     return {
@@ -209,8 +193,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
           onBack={() => setSelectedCase(null)} onOpen={openCasePresentation}
           onVisualComplete={() => setCasePresentationProfile(null)} />
       : <CasesPage key="cases" cardProps={cardProps} />,
-    duels: <DuelsPage key="duels" room={room} name={profile.name} balance={profile.bc}
-      pending={balancePending} onMatch={openMatch} onCreateDuel={onCreateDuel} onDuelWin={syncWinningDuel} />,
+    duels: null,
     upgrades: <UpgradesPage key="upgrades" level={level} setLevel={setLevel} />,
     quizzes: <QuizzesPage key="quizzes" quiz={quiz} onAnswer={saveAnswer}
       onNext={(date, id) => saveAnswer(date, id, null, true)} onNewDay={resetQuiz}
@@ -227,6 +210,7 @@ function AccountSite({ profile, token, balancePending, onOpenCase, onCreateDuel,
     <main id="main-content" tabIndex={-1} className={page === 'home'
       ? 'site-main site-main-home'
       : 'site-main relative z-10 mx-auto max-w-7xl px-4 py-8 pb-16'}>
+      <DuelsPage token={token} userId={profile.id} balance={profile.bc} visible={page === 'duels' && viewedUserId == null} onFinished={onDuelFinished} onSessionExpired={onSessionExpired} />
       <AnimatePresence mode="wait">
         {viewedUserId != null
           ? <PublicProfilePage key={`public-profile-${viewedUserId}`} userId={viewedUserId} onBack={closeViewedUser} />
@@ -360,25 +344,6 @@ export default function App() {
     }
   }
 
-  async function createServerDuel(caseId, count) {
-    if (!token || balanceRequest.current) return null;
-    const release = beginBalanceRequest();
-    try {
-      const result = await createDuel(caseId, count, token);
-      const bc = toAmount(result.newBalance);
-      if (bc != null) setProfile(current => current && { ...current, bc });
-      return result;
-    } catch (failure) {
-      if (failure.status === 401) {
-        expireSession();
-        return null;
-      }
-      throw failure;
-    } finally {
-      release();
-    }
-  }
-
   async function refreshDuelProfile() {
     while (balanceRequest.current) await balanceRequest.current;
     if (!token || getToken() !== token) return;
@@ -394,6 +359,12 @@ export default function App() {
     }
   }
 
+  async function finishServerDuel(result, joined) {
+    // Broadcast balances may belong to the joining player. Refresh the local account for socket results.
+    const bc = joined ? toAmount(result.newBalance) : null;
+    if (bc != null) setProfile(current => current && { ...current, bc });
+    await refreshDuelProfile();
+  }
   async function sellInventory(inventoryId) {
     if (!token || balanceRequest.current) return null;
     const release = beginBalanceRequest();
@@ -449,7 +420,7 @@ export default function App() {
       <div className="relative min-h-screen">
         <SnowBackdrop />
         {profile ? <AccountSite profile={profile} token={token} balancePending={balancePending} onOpenCase={openServerCase}
-          onCreateDuel={createServerDuel} onDuelWin={refreshDuelProfile} onSell={sellInventory} onRewardClaimed={updateQuizTokens} onSessionExpired={expireSession}
+          onDuelFinished={finishServerDuel} onSell={sellInventory} onRewardClaimed={updateQuizTokens} onSessionExpired={expireSession}
           onTradeUrlSaved={tradeUrl => setProfile(current => current && { ...current, tradeUrl })} onLogout={logout} /> : <>
           <Header onLogin={!token ? () => setAuthOpen(true) : undefined} />
           <main id="main-content" tabIndex={-1} className="relative z-10 mx-auto grid min-h-[65vh] max-w-3xl place-items-center px-4 py-12">

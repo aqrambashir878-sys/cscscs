@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 
 export default function Modal({ title = 'Диалог', children, onClose }) {
   const panel = useRef(null);
@@ -35,7 +36,7 @@ export default function Modal({ title = 'Диалог', children, onClose }) {
     };
   }, []);
 
-  return <motion.div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md grid place-items-center p-4"
+  return createPortal(<motion.div className="app-modal fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md grid place-items-center p-4"
     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
     onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <motion.div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
@@ -45,5 +46,5 @@ export default function Modal({ title = 'Диалог', children, onClose }) {
       <button className="icon-button float-right" onClick={onClose} aria-label="Закрыть"><X size={21} /></button>
       {children}
     </motion.div>
-  </motion.div>;
+  </motion.div>, document.body);
 }
