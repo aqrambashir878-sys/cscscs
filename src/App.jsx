@@ -344,9 +344,16 @@ export default function App() {
     }
   }
 
-  function finishServerDuel(result) {
+  async function finishServerDuel(result) {
     const bc = toAmount(result.newBalance);
     if (bc != null) setProfile(current => current && { ...current, bc });
+    try {
+      const updated = readServerProfile(await getMe(token));
+      if (getToken() === token) setProfile(updated);
+    } catch (failure) {
+      if (failure.status === 401) expireSession();
+      else throw failure;
+    }
   }
   async function sellInventory(inventoryId) {
     if (!token || balanceRequest.current) return null;

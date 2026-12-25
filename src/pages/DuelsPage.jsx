@@ -1,3 +1,4 @@
+import { pendingKey, clearPending } from '../utils/idempotency';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Swords, Trophy } from 'lucide-react';
@@ -90,6 +91,8 @@ function Match({ match, onBack, visible }) {
 
 export default function DuelsPage({ token, userId, balance, onFinished, visible = true }) {
   const [rooms, setRooms] = useState([]);
+  const [history, setHistory] = useState([]);
+  const resumeKey = `bsite-duel-resume:${userId}`;
   const [match, setMatch] = useState(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -98,6 +101,7 @@ export default function DuelsPage({ token, userId, balance, onFinished, visible 
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState([]);
   const socketRef = useRef(null);
+  const setVisibleResult = useRef(() => {});
   const known = useRef(new Map());
   const seen = useRef(new Set());
   const locked = useRef(false);
@@ -107,7 +111,18 @@ export default function DuelsPage({ token, userId, balance, onFinished, visible 
     if (!visible) return;
     let active = true;
     const socket = connectSocket(); socketRef.current = socket;
-    const onConnect = () => { if (active) { setConnected(true); setError(''); setCancelling([]); } };
+    const onConnect = () => { if (active) {
+      setConnected(true); setError(''); setCancelling([]);
+      socket.timeout(12000).emit('duels:history', {}, (failure, ack) => {
+        if (!active) return;
+        if (failure || ack?.error) { setError(ack?.error || 'История дуэлей временно недоступна.'); return; }
+        const matches = Array.isArray(ack?.matches) ? ack.matches : [];
+        setHistory(matches);
+        let resume; try { resume = localStorage.getItem(resumeKey); } catch {}
+        const saved = matches.find(row => String(row.roomId) === resume);
+        if (saved) onStart(saved);
+      });
+    } };
     const onDisconnect = () => { if (active) { setConnected(false); setLoaded(false); setBusy(false); locked.current = false; } };
     const onError = failure => { if (active) { setConnected(false); setError(failure.message || 'Нет соединения с дуэлями.'); } };
     const onList = list => {
@@ -121,25 +136,29 @@ export default function DuelsPage({ token, userId, balance, onFinished, visible 
     const onStart = data => {
       if (!active || data?.roomId == null || seen.current.has(String(data.roomId))) return;
       // The server sends this event only to the two participants.
-      callbacks.current?.(data);
+      Promise.resolve(callbacks.current?.(data)).catch(failure => setError(failure.message || 'Не удалось обновить профиль.'));
+      clearPending(JSON.stringify(['duels:join', userId, data.roomId]));
+      try { localStorage.setItem(resumeKey, String(data.roomId)); } catch {}
       try {
         const a = data.hostDrops?.map(drop => normalizeSkin(drop?.skin ?? drop));
         const b = data.guestDrops?.map(drop => normalizeSkin(drop?.skin ?? drop));
         if (!a?.length || a.length !== b?.length || a.some(s => !s) || b.some(s => !s) || !Number.isFinite(data.hostScore) || !Number.isFinite(data.guestScore)) throw new Error('Сервер вернул неполный результат матча.');
-        const room = known.current.get(String(data.roomId));
+        const room = known.current.get(String(data.roomId)) ?? { hostId: data.hostId, hostName: data.hostName, caseId: data.caseId };
         const isHost = room ? same(room.hostId, userId) : null;
         const hostName = room?.hostName ?? (isHost === false ? data.opponentName : 'Хозяин комнаты');
-        const guestName = isHost === true ? data.opponentName : isHost === false ? 'Вы' : 'Гость';
+        const guestName = data.guestName ?? (isHost === true ? data.opponentName : isHost === false ? 'Вы' : 'Гость');
         const hostId = room?.hostId;
         const hostWins = data.winnerId == null ? null : hostId != null ? same(data.winnerId, hostId) : data.hostWon;
         const winnerName = data.winnerId == null ? null : same(data.winnerId, userId) ? 'Вы' : data.opponentName || (hostWins ? hostName : guestName);
         seen.current.add(String(data.roomId));
+        setHistory(current => [data, ...current.filter(row => String(row.roomId) !== String(data.roomId))].slice(0, 20));
         setMatch({ ...data, matchId: data.roomId, caseId: room?.caseId, caseName: CASES.find(c => c.id === room?.caseId)?.name,
           player1Drops: a, player2Drops: b, player1Score: data.hostScore, player2Score: data.guestScore,
           player1: { id: hostId, username: hostName }, player2: { username: guestName }, winnerName });
         setRooms(current => current.filter(room => !same(room.id, data.roomId))); setOpen(false); setError('');
       } catch (failure) { setError(failure.message); }
     };
+    setVisibleResult.current = onStart;
     socket.on('connect', onConnect); socket.on('disconnect', onDisconnect); socket.on('connect_error', onError);
     socket.on('duels:list', onList); socket.on('duels:start', onStart);
     setLoaded(false); if (socket.connected) onConnect();
@@ -154,15 +173,17 @@ export default function DuelsPage({ token, userId, balance, onFinished, visible 
     const socket = socketRef.current;
     if (!socket?.connected) throw new Error('Нет соединения с сервером.');
     if (locked.current) throw new Error('Дождитесь ответа сервера.');
+    const scope = event === 'duels:join' ? JSON.stringify([event, userId, payload.roomId]) : null;
+    if (scope) payload = { ...payload, idempotencyKey: pendingKey(scope) };
     locked.current = true; setBusy(true); setError('');
     try {
       return await new Promise((resolve, reject) => {
         socket.timeout(12000).emit(event, payload, (failure, ack) => {
           if (socketRef.current !== socket) { reject(new Error('Соединение закрыто.')); return; }
           if (failure) reject(new Error('Сервер не подтвердил действие. Проверьте список комнат перед повторной попыткой.'));
-          else if (ack?.error) reject(new Error(typeof ack.error === 'string' ? ack.error : ack.error.message || 'Ошибка сервера.'));
+          else if (ack?.error) { if (scope) clearPending(scope); reject(new Error(typeof ack.error === 'string' ? ack.error : ack.error.message || 'Ошибка сервера.')); }
           else if (ack?.ok !== true) reject(new Error('Сервер не подтвердил действие.'));
-          else resolve(ack);
+          else { if (scope) clearPending(scope); resolve(ack); }
         });
       });
     } catch (failure) { setError(failure.message); throw failure; }
@@ -170,7 +191,7 @@ export default function DuelsPage({ token, userId, balance, onFinished, visible 
   }
   return <div hidden={!visible} className="duels-page">
     {error && <p className="case-open-error" role="alert">{error}</p>}
-    {match ? <Match key={match.matchId} match={match} visible={visible} onBack={() => setMatch(null)} /> : <>
+    {match ? <Match key={match.matchId} match={match} visible={visible} onBack={() => { setMatch(null); try { localStorage.removeItem(resumeKey); } catch {} }} /> : <>
       <section className="glass p-6 mb-6">
         <h1 className="text-2xl font-bold flex items-center gap-3"><Swords aria-hidden="true" />Дуэли 1 на 1</h1>
         <p className="caption mt-3">Создайте комнату или присоединитесь к сопернику.</p>
@@ -196,5 +217,15 @@ export default function DuelsPage({ token, userId, balance, onFinished, visible 
         setOpen(false);
       }} />}
     </>}
+    {!match && history.length > 0 && <section className="glass p-5 mt-6"><h2 className="text-xl font-bold mb-4">История дуэлей</h2><div className="space-y-2">{history.map(row => <button type="button" key={row.roomId} className="ghost w-full justify-between" onClick={() => {
+      seen.current.delete(String(row.roomId));
+      const socket = socketRef.current;
+      // Refreshing the server snapshot also supplies the current account balance.
+      socket.timeout(12000).emit('duels:history', {}, (failure, ack) => {
+        if (failure || ack?.error) { setError(ack?.error || 'Не удалось загрузить результат.'); return; }
+        const saved = ack.matches?.find(item => item.roomId === row.roomId);
+        if (saved) { try { localStorage.setItem(resumeKey, String(saved.roomId)); } catch {} setHistory(ack.matches); setVisibleResult.current(saved); }
+      });
+    }}><span>{row.opponentName || 'Соперник'} · {row.hostScore} / {row.guestScore}</span><span>Посмотреть результат</span></button>)}</div></section>}
   </div>;
 }

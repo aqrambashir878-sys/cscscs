@@ -1,6 +1,11 @@
+import { pendingKey, clearPending } from './idempotency.js';
 import { getToken } from './profile.js';
 
 const API_BASE = 'http://54.92.205.74:3001';
+
+function accountScope(token) {
+  try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).id; } catch { return 'session'; }
+}
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -15,6 +20,9 @@ async function request(path, { method = 'GET', body, token, signal, allowNoConte
   if (body) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  const guarded = method === 'POST' && ['cases/open', 'inventory/sell', 'inventory/sell-all'].includes(path);
+  const scope = guarded ? JSON.stringify([accountScope(token), path, body]) : null;
+  if (guarded) headers['Idempotency-Key'] = pendingKey(scope);
   let response;
   try {
     response = await fetch(`${API_BASE}/api/${path}`, {
@@ -29,10 +37,11 @@ async function request(path, { method = 'GET', body, token, signal, allowNoConte
     throw new ApiError('Не удалось связаться с сервером. Попробуйте ещё раз.');
   }
 
-  if (allowNoContent && response.status === 204) return {};
+  if (allowNoContent && response.status === 204) { if (guarded) clearPending(scope); return {}; }
 
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    if (guarded && response.status >= 400 && response.status < 500) clearPending(scope);
     const message = data?.message || data?.error;
     throw new ApiError(
       typeof message === 'string'
@@ -44,6 +53,7 @@ async function request(path, { method = 'GET', body, token, signal, allowNoConte
   if (!data || typeof data !== 'object' || (!allowArray && Array.isArray(data))) {
     throw new ApiError('Сервер вернул ответ в неожиданном формате.');
   }
+  if (guarded) clearPending(scope);
   return data;
 }
 
@@ -135,14 +145,11 @@ export function saveTradeUrl(token, url) {
   });
 }
 
-export function claimQuizReward(token, tokens) {
-  return request('quizzes/reward', {
-    method: 'POST',
-    token,
-    body: { tokens },
-    signal: AbortSignal.timeout(15000),
-    allowNoContent: true,
-  });
+export function getDailyQuiz(token, signal) {
+  return request('quizzes/daily', { token, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) });
+}
+export function claimQuizReward(token, date, answers) {
+  return request('quizzes/reward', { method: 'POST', token, body: { date, answers }, signal: AbortSignal.timeout(15000) });
 }
 
 export async function getOnline(signal = AbortSignal.timeout(15000)) {
